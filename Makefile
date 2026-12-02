@@ -69,6 +69,11 @@ ifneq (,$(IMAGE_VARIANT))
 IMAGE_TAG := $(ARCH_TAG)-$(IMAGE_VARIANT)
 endif
 
+# Lets scripts (e.g. scripts/bringup_amiga_tmux.sh) find the container by the
+# same tag this Makefile builds and runs, instead of re-deriving it.
+image-tag:
+	@echo ${IMAGE_TAG}
+
 repo-init:
 	python3 -m pip install pre-commit && \
 	pre-commit install

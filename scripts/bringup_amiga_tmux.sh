@@ -19,7 +19,7 @@ start_tmux_session() {
 
 start_container() {
     echo "Running 'make bash' to start container"
-    tmux send-keys -t "$SESSION" "cd $PROJECT_PATH; make -C $PROJECT_PATH bash MACHINE_NAME=$MACHINE_NAME" C-m
+    tmux send-keys -t "$SESSION" "cd $PROJECT_PATH; make -C $PROJECT_PATH bash" C-m
 }
 
 attach_tmux() {
@@ -29,10 +29,17 @@ attach_tmux() {
 wait_for_container() {
     echo "Waiting for container from image ${IMAGE} to start..."
 
-    uname -m | grep -Eq '^(arm64|aarch64)$' && ARCH_TAG=arm64
+    # The tag depends on more than the CPU arch (e.g. arm64-jetson vs
+    # arm64-thor), so take it from the Makefile rather than re-deriving it.
+    IMAGE_TAG=$(make -s -C "$PROJECT_PATH" image-tag 2>/dev/null)
+    if [ -z "$IMAGE_TAG" ]; then
+        echo "Error: could not determine image tag from Makefile."
+        exit 1
+    fi
+    echo "Using image tag: ${IMAGE_TAG}"
 
     for i in $(seq 30); do
-        CONTAINER_ID=$(docker ps -q --filter ancestor="${IMAGE}:${ARCH_TAG}" | head -n 1)
+        CONTAINER_ID=$(docker ps -q --filter ancestor="${IMAGE}:${IMAGE_TAG}" | head -n 1)
         if [ -n "$CONTAINER_ID" ]; then
             echo "Container started: $CONTAINER_ID"
             export CONTAINER_ID
@@ -55,31 +62,41 @@ run() {
     WINDOW_INDEX=$((WINDOW_INDEX + 1))
 }
 
-# Ask the user for optional parameters before launching.
-# Currently asks whether a sensor tower is being used and exports
-# USE_SENSOR_TOWER=1 (yes) or 0 (no). The choice is shown and the
-# user must confirm before the script proceeds.
+# Ask the user for optional parameters before launching:
+#   - robot preset (Carpin vs Reza)
+#   - GPS source (Amiga built-in GPS -> gps_antenna, ublox RTK module -> gps_link)
 ask_parameters() {
     # Single environment question: Carpin vs Reza
     while true; do
         read -r -p "Is this Carpin Amiga? [y/N]: " ans
         case "$ans" in
             [Yy]* )
-                # Carpin preset: VectorNav IMU, gps_link, ublox driver, no sensor tower
+                # Carpin preset: VectorNav IMU, no sensor tower
                 USE_SENSOR_TOWER="use_lidar:=False"
-                GPS_LINK="gps_link_name:=gps_antenna"
                 VECTOR_NAV="use_vectornav:=True"
                 CAM_CONFIG="camera_config:=amiga_cameras.yaml"
                 YAW_OFFSET="-p yaw_offset:=1.57"
+                KINOVA_IP="192.168.1.10"
                 break ;;
             [Nn]* | "" )
-                # Reza preset: VectorNav IMU, gps_antenna, sensor tower
+                # Reza preset: VectorNav IMU, sensor tower
                 USE_SENSOR_TOWER="use_lidar:=True"
-                GPS_LINK="gps_link_name:=gps_antenna"
                 VECTOR_NAV="use_vectornav:=True"
                 CAM_CONFIG="camera_config:=reza_cameras.yaml"
                 YAW_OFFSET="-p yaw_offset:=1.57"
+                KINOVA_IP="10.55.155.10"
                 break ;;
+            * ) echo "Please answer y or n." ;;
+        esac
+    done
+
+    # GPS source: Amiga built-in GPS publishes /gps/pvt in the gps_antenna
+    # frame; the ublox RTK module (zed_f9p.yaml) publishes in gps_link.
+    while true; do
+        read -r -p "Use ublox RTK module (gps_link)? N uses Amiga GPS (gps_antenna) [y/N]: " ans
+        case "$ans" in
+            [Yy]* ) GPS_LINK="gps_link_name:=gps_link"; break ;;
+            [Nn]* | "" ) GPS_LINK="gps_link_name:=gps_antenna"; break ;;
             * ) echo "Please answer y or n." ;;
         esac
     done
@@ -89,18 +106,6 @@ ask_parameters() {
     export VECTOR_NAV
     export CAM_CONFIG
     export YAW_OFFSET
-
-    # Machine selection remains: AGX or Brain
-    while true; do
-        read -r -p "Running on AGX (N for Brain)? [y/N]: " ans
-        case "$ans" in
-            [Yy]* ) MACHINE_NAME="agx"; break ;;
-            [Nn]* | "" ) MACHINE_NAME="brain"; break ;;
-            * ) echo "Please answer y or n." ;;
-        esac
-    done
-
-    export MACHINE_NAME
 
     echo
     echo "Starting bringup..."
@@ -125,7 +130,7 @@ main() {
         case "$ans" in
             [Yy]* )
                 # MoveIt (main arm control)
-                run "ros2 launch kortex_move robot.launch.py robot_ip:=10.55.155.10 vision:=true" "moveit";
+                run "ros2 launch kortex_move robot.launch.py robot_ip:=$KINOVA_IP vision:=true" "moveit";
 
                 # standard movement node in (x,y,z,r,p,y)
                 run "ros2 run kortex_move moveto \
@@ -134,7 +139,7 @@ main() {
 
                 # Vision camera streams
                 run "ros2 launch kinova_vision kinova_vision.launch.py \
-                depth_registration:=true device:=10.55.155.10" "vision";
+                depth_registration:=true device:=$KINOVA_IP" "vision";
 
                 # Leaf segmentation (YOLO)
                 run "ros2 launch kortex_vision leaf_segmentation.launch.py" "segmentation";
@@ -151,18 +156,9 @@ main() {
         esac
     done
 
-    while true; do
-        read -r -p "Do you want to run CAN bus nodes? [y/N]: " ans
-        case "$ans" in
-            [Yy]* )
-                run "ros2 launch amiga_ros2_bridge amiga_streams.launch.py";
-                run "ros2 launch amiga_ros2_bridge twist_control.launch.py";
-                break ;;
-            [Nn]* )
-                break;;
-            * ) echo "Please answer y or n." ;;
-        esac
-    done
+    # CAN bus nodes always run
+    run "ros2 launch amiga_ros2_bridge amiga_streams.launch.py";
+    run "ros2 launch amiga_ros2_bridge twist_control.launch.py";
 
     while true; do
         read -r -p "Do you want to run Nav2 stack? [y/N]: " ans
@@ -210,18 +206,18 @@ main() {
                     -p min_linear_velocity:=0.3 -p max_linear_velocity:=1.0 \
                     -p yaw_slowdown:=0.8 -p max_angular_velocity:=0.7 ${YAW_OFFSET}";
                 run "ros2 run amiga_navigation yolo_person_follower.py";
-
-                # Behavior Tree
-                # run "ros2 launch amiga_ros2_behavior_tree bt.launch.py x_offset:=59.5 y_offset:=-7.5";
-		# run "ros2 launch amiga_ros2_behavior_tree bt.launch.py x_offset:=2.0 y_offset:=-5.0";
-                # run "ros2 launch amiga_ros2_behavior_tree bt.launch.py expect_json:=false payload_length_included:=false";
-                run "ros2 launch amiga_ros2_behavior_tree bt.launch.py";
                 break;;
             [Nn]* )
                 break ;;
             * ) echo "Please answer y or n." ;;
         esac
     done
+
+    # Behavior Tree always runs
+    # run "ros2 launch amiga_ros2_behavior_tree bt.launch.py x_offset:=59.5 y_offset:=-7.5";
+    # run "ros2 launch amiga_ros2_behavior_tree bt.launch.py x_offset:=2.0 y_offset:=-5.0";
+    # run "ros2 launch amiga_ros2_behavior_tree bt.launch.py expect_json:=false payload_length_included:=false";
+    run "ros2 launch amiga_ros2_behavior_tree bt.launch.py planner_host:=127.0.0.1";
 
     attach_tmux
 }
