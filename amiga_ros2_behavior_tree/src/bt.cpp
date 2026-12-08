@@ -19,10 +19,12 @@
 #include "amiga_ros2_behavior_tree/actions/move_to_tree_id.hpp"
 #include "amiga_ros2_behavior_tree/actions/move_to_relative_location.hpp"
 #include "amiga_ros2_behavior_tree/actions/orient_robot_heading.hpp"
+#include "amiga_ros2_behavior_tree/actions/follow_person.hpp"
+#ifdef AMIGA_WITH_ARM
 #include "amiga_ros2_behavior_tree/actions/harvest_fruit.hpp"
 #include "amiga_ros2_behavior_tree/actions/sample_leaf.hpp"
-#include "amiga_ros2_behavior_tree/actions/follow_person.hpp"
 #include "amiga_ros2_behavior_tree/actions/arm_move_to.hpp"
+#endif
 #include "amiga_ros2_behavior_tree/fault_reporter.hpp"
 #include "amiga_ros2_behavior_tree/xml_validation.hpp"
 #include "behaviortree_ros2/ros_node_params.hpp"
@@ -69,9 +71,15 @@ int main(int argc, char **argv) {
   factory.registerNodeType<OrientRobotHeading>("OrientRobotHeading",
                                                    ros_params);
   factory.registerNodeType<FollowPerson>("FollowPerson", ros_params);
+#ifdef AMIGA_WITH_ARM
   factory.registerNodeType<SampleLeaf>("SampleLeaf", ros_params);
   factory.registerNodeType<HarvestFruit>("HarvestFruit", ros_params);
   factory.registerNodeType<MoveArmToPosition>("MoveArmToPosition", ros_params);
+#else
+  RCLCPP_INFO(nh->get_logger(),
+              "Built without kortex_interfaces: SampleLeaf, HarvestFruit and "
+              "MoveArmToPosition are not available.");
+#endif
   factory.registerNodeType<DetectObject>("DetectObject");
   // conditional nodes
   factory.registerNodeType<AssertTrue>("AssertTrue");

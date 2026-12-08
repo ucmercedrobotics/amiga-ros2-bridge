@@ -23,8 +23,18 @@ find_package(sensor_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
 find_package(amiga_navigation_interfaces REQUIRED)
-find_package(amiga_interfaces REQUIRED)
-find_package(kortex_interfaces REQUIRED)
+# The arm is optional. Without kortex_interfaces (the ros2-kortex-control
+# repo, pulled in by arm.repos) the tree builds without SampleLeaf,
+# HarvestFruit and MoveArmToPosition, and without the arm mocks; a mission
+# that uses them is then rejected when the tree is created.
+find_package(kortex_interfaces QUIET)
+if(kortex_interfaces_FOUND)
+  set(AMIGA_WITH_ARM ON)
+  message(STATUS "kortex_interfaces found: building arm BT nodes")
+else()
+  set(AMIGA_WITH_ARM OFF)
+  message(STATUS "kortex_interfaces not found: building without arm BT nodes")
+endif()
 find_package(LibXml2 REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(trajectory_msgs REQUIRED)
@@ -42,24 +52,25 @@ add_executable(bt_runner
   src/actions/move_to_aisle_head.cpp
   src/actions/move_to_relative_location.cpp
   src/actions/detect_object.cpp
-  src/actions/sample_leaf.cpp
-  src/actions/harvest_fruit.cpp
   src/actions/check_value.cpp
   src/actions/wait.cpp
   src/actions/assert_true.cpp
   src/actions/follow_person.cpp
   src/actions/orient_robot_heading.cpp
-  src/actions/arm_move_to.cpp
 )
+if(AMIGA_WITH_ARM)
+  target_sources(bt_runner PRIVATE
+    src/actions/sample_leaf.cpp
+    src/actions/harvest_fruit.cpp
+    src/actions/arm_move_to.cpp
+  )
+  target_compile_definitions(bt_runner PRIVATE AMIGA_WITH_ARM)
+endif()
 
 add_executable(dummy_wp_server src/mocks/dummy_wp_server.cpp)
 
 add_executable(dummy_nav2_ntp_server src/mocks/dummy_nav2_ntp_server.cpp)
 
-add_executable(dummy_segment_leaves_server src/mocks/dummy_segment_leaves_server.cpp)
-
-add_executable(sim_segment_leaves_server src/mocks/sim_segment_leaves_server.cpp)
-add_executable(sim_harvest_fruit_server src/mocks/sim_harvest_fruit_server.cpp)
 
 add_executable(dummy_tree_id_server src/mocks/dummy_tree_id_server.cpp)
 add_executable(mission_publisher src/mocks/mission_publisher.cpp)
@@ -78,11 +89,13 @@ ament_target_dependencies(bt_runner
   behaviortree_ros2
   amiga_navigation_interfaces
   amiga_interfaces
-  kortex_interfaces
   sensor_msgs
   std_msgs
   tf2
 )
+if(AMIGA_WITH_ARM)
+  ament_target_dependencies(bt_runner kortex_interfaces)
+endif()
 
 ament_target_dependencies(dummy_wp_server
   rclcpp
@@ -100,29 +113,6 @@ ament_target_dependencies(dummy_nav2_ntp_server
   geometry_msgs
 )
 
-ament_target_dependencies(dummy_segment_leaves_server
-  rclcpp
-  rclcpp_action
-  kortex_interfaces
-)
-
-ament_target_dependencies(sim_segment_leaves_server
-  rclcpp
-  rclcpp_action
-  kortex_interfaces
-  trajectory_msgs
-)
-
-ament_target_dependencies(sim_harvest_fruit_server
-  rclcpp
-  rclcpp_action
-  kortex_interfaces
-  nav_msgs
-  sensor_msgs
-  std_msgs
-  trajectory_msgs
-)
-target_link_libraries(sim_harvest_fruit_server nlohmann_json::nlohmann_json)
 
 ament_target_dependencies(dummy_tree_id_server
   rclcpp
@@ -137,12 +127,6 @@ ament_target_dependencies(mission_publisher
 
 # The mocks share the failure-mode header, which is what lets a scenario make
 # one of them fail exactly the way the real node it stands in for does.
-target_include_directories(dummy_segment_leaves_server PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<INSTALL_INTERFACE:include>)
-target_include_directories(sim_segment_leaves_server PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<INSTALL_INTERFACE:include>)
 target_include_directories(dummy_tree_id_server PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
@@ -185,15 +169,6 @@ install(TARGETS dummy_wp_server
 install(TARGETS dummy_nav2_ntp_server
   DESTINATION lib/${PROJECT_NAME})
 
-install(TARGETS dummy_segment_leaves_server
-  DESTINATION lib/${PROJECT_NAME})
-
-install(TARGETS sim_harvest_fruit_server
-  DESTINATION lib/${PROJECT_NAME})
-
-install(TARGETS sim_segment_leaves_server
-  DESTINATION lib/${PROJECT_NAME})
-
 install(TARGETS mission_publisher
   DESTINATION lib/${PROJECT_NAME})
 
@@ -205,6 +180,43 @@ install(TARGETS orchard_management_node
 
 install(TARGETS tcp_demux_node
   DESTINATION lib/${PROJECT_NAME})
+
+# Arm mocks: stand-ins for the kortex segmentation and harvest servers.
+if(AMIGA_WITH_ARM)
+  add_executable(dummy_segment_leaves_server src/mocks/dummy_segment_leaves_server.cpp)
+  add_executable(sim_segment_leaves_server src/mocks/sim_segment_leaves_server.cpp)
+  add_executable(sim_harvest_fruit_server src/mocks/sim_harvest_fruit_server.cpp)
+  ament_target_dependencies(dummy_segment_leaves_server
+    rclcpp
+    rclcpp_action
+    kortex_interfaces
+  )
+
+  ament_target_dependencies(sim_segment_leaves_server
+    rclcpp
+    rclcpp_action
+    kortex_interfaces
+    trajectory_msgs
+  )
+
+  ament_target_dependencies(sim_harvest_fruit_server
+    rclcpp
+    rclcpp_action
+    kortex_interfaces
+    nav_msgs
+    sensor_msgs
+    std_msgs
+    trajectory_msgs
+  )
+  target_link_libraries(sim_harvest_fruit_server nlohmann_json::nlohmann_json)
+  foreach(arm_mock dummy_segment_leaves_server sim_segment_leaves_server sim_harvest_fruit_server)
+    target_include_directories(${arm_mock} PUBLIC
+      $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+      $<INSTALL_INTERFACE:include>)
+  endforeach()
+  install(TARGETS dummy_segment_leaves_server sim_segment_leaves_server sim_harvest_fruit_server
+    DESTINATION lib/${PROJECT_NAME})
+endif()
 
 # Install public headers
 install(DIRECTORY include/

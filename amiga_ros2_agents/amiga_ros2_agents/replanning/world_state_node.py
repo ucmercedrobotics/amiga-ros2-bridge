@@ -15,7 +15,6 @@ from threading import Lock
 
 from action_msgs.msg import GoalStatusArray
 from amiga_navigation_interfaces.action import TreeIDWaypoint
-from kortex_interfaces.action import SegmentLeaves
 from nav2_msgs.action import NavigateToPose
 from rclpy.node import Node
 from std_msgs.msg import String
@@ -59,12 +58,22 @@ class WorldStateNode(Node):
             self._on_tree_feedback,
             10,
         )
-        self.create_subscription(
-            SegmentLeaves.Impl.FeedbackMessage,
-            "/segment_leaves/_action/feedback",
-            self._on_segment_feedback,
-            10,
-        )
+        # The arm is optional (arm.repos). Without kortex_interfaces the
+        # segment fields stay at their idle defaults.
+        try:
+            from kortex_interfaces.action import SegmentLeaves
+        except ImportError:
+            SegmentLeaves = None
+            self.get_logger().info(
+                "kortex_interfaces not installed: not tracking /segment_leaves"
+            )
+        if SegmentLeaves is not None:
+            self.create_subscription(
+                SegmentLeaves.Impl.FeedbackMessage,
+                "/segment_leaves/_action/feedback",
+                self._on_segment_feedback,
+                10,
+            )
 
         # Status subscriptions
         self.create_subscription(
@@ -79,12 +88,13 @@ class WorldStateNode(Node):
             self._on_tree_status,
             10,
         )
-        self.create_subscription(
-            GoalStatusArray,
-            "/segment_leaves/_action/status",
-            self._on_segment_status,
-            10,
-        )
+        if SegmentLeaves is not None:
+            self.create_subscription(
+                GoalStatusArray,
+                "/segment_leaves/_action/status",
+                self._on_segment_status,
+                10,
+            )
 
         self.create_subscription(String, "/mission_status", self._on_mission_status, 10)
 
