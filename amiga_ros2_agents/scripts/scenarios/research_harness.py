@@ -104,6 +104,13 @@ ARMS = {
     "deterministic": {
         "AGENT_POLICY": "deterministic",
     },
+    # No model either, but reads the fault text through a fixed taxonomy and
+    # a decision table -- see runtime/taxonomy.py. The baseline a reviewer
+    # asks for when the structured arm loses: "would a classifier have done
+    # it?"
+    "taxonomy": {
+        "AGENT_POLICY": "taxonomy",
+    },
     "llm-local": {
         "AGENT_POLICY": "llm",
         "LOCAL_MODEL": "hosted_vllm/openai/gpt-oss-20b",
@@ -248,6 +255,46 @@ class Capture(Node):
         f.data = json.dumps(fail)
         t0 = time.time()
         self.bt_pub.publish(f)
+
+        # A real bt_runner does not stop at the leaf event: fault_reporter.cpp
+        # (reportTreeOutcome) always follows it with a second, whole-tree
+        # outcome event once the root node reaches a terminal status.
+        # ArbiterNode's executor-busy latch (_on_mission_ended, arbiter_node.py)
+        # is released ONLY by that second event, never by the leaf-level one,
+        # because a leaf failing does not by itself mean the robot has stopped
+        # moving. Without it, any candidate the planner gets accepted sits
+        # held until this trial's TRIAL_TIMEOUT_SEC and reports as
+        # "candidate_only" -- not rejected, not accepted, just never released
+        # -- which used to go unnoticed only because the arm under test always
+        # got rejected first and never reached ACCEPT at all.
+        #
+        # The outcome mirrored here has to match what the leaf event actually
+        # claimed, not just be FAILURE unconditionally: a FAILURE leaf really
+        # does fail the tree it belongs to (a bare Sequence fails when any
+        # child does), but a DETECTION is a sighting picked up mid-mission,
+        # not a fault, and the tree it belongs to keeps running and finishes
+        # normally. Sending FAILURE after a DETECTION would tell the arbiter
+        # this robot's mission failed when nothing here says it did.
+        tree_status = (
+            "FAILURE"
+            if str(failure.get("status", "FAILURE")).upper() == "FAILURE"
+            else "SUCCESS"
+        )
+        time.sleep(
+            0.2
+        )  # leaf fault (or sighting), then the tree's own outcome, in order
+        tree_outcome = String()
+        tree_outcome.data = json.dumps(
+            {
+                "node": "<tree>",
+                "status": tree_status,
+                "reason": f"the behaviour tree returned {tree_status}",
+                "source": "tree",
+                "node_type": "TREE",
+                "timestamp_ms": int(time.time() * 1000),
+            }
+        )
+        self.bt_pub.publish(tree_outcome)
 
         deadline = t0 + TRIAL_TIMEOUT_SEC
         while time.time() < deadline:
@@ -394,11 +441,7 @@ def main():
                     pproc, pf = launch_node(PLANNER_CMD, ARMS[arm], plog)
                     aproc, af = launch_node(ARBITER_CMD, ARMS[arm], alog)
 
-                    policy_label = (
-                        "deterministic"
-                        if arm == "deterministic"
-                        else ARMS[arm].get("LOCAL_MODEL", arm)
-                    )
+                    policy_label = ARMS[arm].get("LOCAL_MODEL", arm)
 
                     record = {
                         "run_id": run_id,

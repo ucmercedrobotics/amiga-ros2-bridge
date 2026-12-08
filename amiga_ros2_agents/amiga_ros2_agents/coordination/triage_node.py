@@ -91,7 +91,7 @@ from std_msgs.msg import String
 
 from ..mission import mission_tasks
 from ..mission.mission_tasks import MissionTask
-from ..runtime import llm, policy, prompts, spin
+from ..runtime import llm, policy, prompts, spin, taxonomy
 from ..runtime.status import StatusPublisher
 from . import vlm_client
 
@@ -722,7 +722,31 @@ class TriageNode(Node):
             self._last_status["interpretations"] += 1
 
         try:
-            if policy.deterministic():
+            if policy.taxonomy():
+                # The fault text, from the same two places the model branch
+                # gets it: the latched leaf fault, and the coordinator's own
+                # `detail`, which TriageClient sends as `local_attempts`.
+                # Nothing else -- no logs, no world frame, no image.
+                with self._lock:
+                    fault = (
+                        self._parse(request.fault_json, "request.fault_json")
+                        if request.fault_json
+                        else (dict(self.last_fault) if self.last_fault else None)
+                    )
+                reason = " ".join(
+                    part
+                    for part in (
+                        str((fault or {}).get("reason") or ""),
+                        str(request.local_attempts or ""),
+                    )
+                    if part
+                )
+                decision = taxonomy.interpret_anomaly(
+                    required_capabilities=int(request.required_capabilities),
+                    peers_json=request.peers_json or "[]",
+                    reason=reason,
+                )
+            elif policy.deterministic():
                 decision = policy.interpret_anomaly(
                     required_capabilities=int(request.required_capabilities),
                     peers_json=request.peers_json or "[]",

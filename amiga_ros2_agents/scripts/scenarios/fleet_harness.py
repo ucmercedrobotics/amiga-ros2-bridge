@@ -6,7 +6,7 @@ Fleet harness for the reasoning-ablation study -- the coordination seam.
 budget). This one ablates the seam that only exists once there is a fleet to
 coordinate with: `interpret_anomaly`, question 2 of the five in
 `ports/reasoning.py` -- re-delegate this task, take on new work, or give up
-on it locally? Six scenarios (`registry.FLEET_SCENARIOS`), two arms.
+on it locally? Five scenarios (`registry.FLEET_SCENARIOS`), two arms.
 
 For every (arm, scenario, trial) cell it:
   1. builds a FRESH three-robot `fleet_rig.Fleet` from the scenario's spec
@@ -14,15 +14,16 @@ For every (arm, scenario, trial) cell it:
      process buys the single-robot harness independence)
   2. waits for the shedder's peer registry to actually populate from the
      other two robots' heartbeats -- a registry read before the first
-     heartbeat lands would see zero peers regardless of the scenario, which
-     is not what "no_peers" is supposed to mean
+     heartbeat lands would see zero peers regardless of the scenario, and
+     every scenario here is posed against two idle, capable peers
   3. builds the one `AnomalyContext` the scenario's `Task` and the fleet's
      live peer registry produce, via `CoordinatorSession.anomaly_context` --
      the same method the real coordinator calls under its own lock before
      handing an anomaly to an interpreter off it
   4. obtains one action for that context from whichever arm is under test:
      `CapabilityAwareInterpreter.interpret_anomaly`, a pure function, for
-     `deterministic`; a live `triage_node` process reached through
+     `deterministic`; `runtime.taxonomy.interpret_anomaly`, also a pure
+     function, for `taxonomy`; a live `triage_node` process reached through
      `TriageClient`, for the llm arms
   5. injects the action with `fleet.shed(task=..., detail=..., action=...)`,
      which runs the real contract-net state machine on it exactly as if an
@@ -36,7 +37,7 @@ Same `results.jsonl` schema as `research_harness.py` (see that file's and
 analyzer, both harnesses). `harness` is `"fleet"`; the fleet-specific
 addition is `fleet.outcome()` verbatim -- winner, auctions opened, per-
 message-type channel counts, elapsed seconds -- logged as a secondary,
-clearly-not-correctness metric: `fleet_wide` is expected to show its cost
+clearly-not-correctness metric: `barren_tree` is expected to show its cost
 here (an auction opened and a peer's wasted trip) even on a trial where
 nothing about `correct` looks unusual until this dict is read.
 
@@ -63,9 +64,9 @@ The CLI flag is `--trials` (repetitions per (arm, scenario) cell); `--seeds`
 is kept as an accepted synonym.
 
 Run INSIDE the container with ROS2 sourced (llm arms additionally need vLLM
-serving or an OpenAI-compatible endpoint reachable; `deterministic` needs
-neither):
-  python3 scripts/scenarios/fleet_harness.py --arms deterministic --scenarios all --trials 20
+serving or an OpenAI-compatible endpoint reachable; `deterministic` and
+`taxonomy` need neither):
+  python3 scripts/scenarios/fleet_harness.py --arms deterministic,taxonomy --scenarios all --trials 20
 """
 
 import argparse
@@ -94,6 +95,7 @@ import rclpy  # noqa: E402
 from rclpy.node import Node  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
 
+from amiga_ros2_agents.runtime import taxonomy  # noqa: E402
 from amiga_ros2_agents.runtime.status import STATUS_QOS  # noqa: E402
 
 import fleet_rig  # noqa: E402
@@ -105,6 +107,10 @@ from amiga_ros2_comms.codec import (  # noqa: E402
     ReasonCode,
     Target,
 )
+from amiga_ros2_coordinator.adapters.triage_client import (  # noqa: E402
+    _DISPOSITIONS,
+    _peers_json,
+)
 from amiga_ros2_coordinator.ports.reasoning import (
     CapabilityAwareInterpreter,
 )  # noqa: E402
@@ -112,8 +118,14 @@ from amiga_ros2_coordinator.vocabulary.model import Task  # noqa: E402
 from amiga_ros2_coordinator.vocabulary.schema import (  # noqa: E402
     AddTask,
     DropTask,
+    LocalDisposition,
     ReDelegate,
 )
+
+#: The arms that call no model and launch no triage process: their decision
+#: is a pure function called in this process. Everything else in `ARMS` is
+#: an LLM arm and goes through a live `triage_node`.
+NO_MODEL_ARMS = ("deterministic", "taxonomy")
 
 PYBIN = sys.executable
 TRIAGE_CMD = [PYBIN, "-m", "amiga_ros2_agents.coordination.triage_node"]
@@ -213,6 +225,46 @@ def _deterministic_action(context):
     verifies about it.
     """
     return CapabilityAwareInterpreter().interpret_anomaly(context)
+
+
+def _taxonomy_action(context):
+    """Seam 2, the taxonomy arm: `runtime.taxonomy.interpret_anomaly` is a
+    pure function too, and this is the same in-process shortcut
+    `_deterministic_action` takes for the structured arm.
+
+    In production the same function runs inside `triage_node` (under
+    `AGENT_POLICY=taxonomy`) and its dict answer crosses the
+    `interpret_anomaly` service to `TriageClient._decode`, which builds the
+    typed action. This mirrors that decode -- the peer list is built by the
+    client's own `_peers_json`, the answer is decoded with the client's own
+    disposition table -- so the harness scores the decision the coordinator
+    would actually have executed, not a re-interpretation of it.
+    """
+    decision = taxonomy.interpret_anomaly(
+        required_capabilities=int(context.task.required_capabilities),
+        peers_json=_peers_json(context),
+        reason=context.detail,
+        reason_code=int(context.reason_code),
+    )
+    action = decision["action"]
+    if action == "re_delegate":
+        return ReDelegate(
+            task=context.task,
+            reason_code=int(decision["reason_code"]),
+            fallback=_DISPOSITIONS.get(decision["fallback"], LocalDisposition.HOLD),
+            note=decision.get("note", ""),
+        )
+    if action == "drop_task":
+        return DropTask(
+            task=context.task,
+            disposition=_DISPOSITIONS.get(
+                decision["disposition"], LocalDisposition.DROP
+            ),
+            reason_code=int(decision["reason_code"]),
+        )
+    raise ValueError(
+        f"taxonomy arm returned {action!r}, which this harness cannot execute"
+    )
 
 
 def _wait_for_agent(name: str, timeout: float) -> bool:
@@ -352,6 +404,8 @@ def _run_trial(scenario_id: str, scenario: dict, arm: str, seed: int, run_dir: P
 
             if arm == "deterministic":
                 decision_obj = _deterministic_action(context)
+            elif arm == "taxonomy":
+                decision_obj = _taxonomy_action(context)
             else:
                 triage_log = run_dir / "logs" / f"{tag}.triage.log"
                 triage_proc, triage_logf = _launch_triage(ARMS[arm], triage_log)
@@ -377,9 +431,7 @@ def _run_trial(scenario_id: str, scenario: dict, arm: str, seed: int, run_dir: P
     decision = _normalize_action(decision_obj) if decision_obj is not None else None
     expected = scenario["expected"]
     correct = scenario["scorer"](decision) if decision is not None else False
-    policy_label = (
-        "deterministic" if arm == "deterministic" else ARMS[arm].get("LOCAL_MODEL", arm)
-    )
+    policy_label = arm if arm in NO_MODEL_ARMS else ARMS[arm].get("LOCAL_MODEL", arm)
 
     return {
         "run_id": run_dir.name,

@@ -383,14 +383,57 @@ def test_interpret_note_takes_no_evidence_to_read():
 # ==========================================================================
 
 
-def test_replan_cuts_out_only_the_failed_units_own_elements():
+def test_replan_defers_rather_than_drops_on_the_first_attempt():
+    """The first edit gives up nothing.
+
+    Dropping a unit asserts the work will never be doable, which is a claim
+    about permanence this policy has no way to establish -- it reads no free
+    text. Moving the unit last asserts only that it did not work just now,
+    which is what the fault event actually says. It also cannot be refused
+    as an unjustified drop, which is what used to make every rejection-gated
+    scenario score identically regardless of what the policy decided.
+    """
     out = policy.replan(
         AISLE6, "ApproachTree96", mission_tasks=mission_tasks, ontology=ontology
+    )
+    names = [t.name for t in mission_tasks.tasks_in(out)]
+    assert set(names) == {"ApproachTree96", "ApproachTree102"}, "nothing may be dropped"
+    assert names[-1] == "ApproachTree96", "the failed unit belongs last"
+    assert "SampleLeafTree96" in out
+
+
+def test_replan_cuts_out_only_the_failed_units_own_elements_once_deferring_was_refused():
+    # attempt >= 1 means the arbiter already rejected the deferred plan, so
+    # the ladder escalates to the drop this used to do unconditionally.
+    out = policy.replan(
+        AISLE6,
+        "ApproachTree96",
+        mission_tasks=mission_tasks,
+        ontology=ontology,
+        attempt=1,
     )
     names = {t.name for t in mission_tasks.tasks_in(out)}
     assert names == {"ApproachTree102"}
     assert "ApproachTree96" not in out
     assert "SampleLeafTree96" not in out
+
+
+def test_replan_escalates_to_a_drop_on_every_attempt_after_the_first():
+    # Not just attempt 1: once refused, the ladder must not fall back to the
+    # deferred plan the arbiter has already turned down.
+    for attempt in (1, 2, 3):
+        out = policy.replan(
+            AISLE6,
+            "ApproachTree96",
+            mission_tasks=mission_tasks,
+            ontology=ontology,
+            attempt=attempt,
+        )
+        assert "ApproachTree96" not in out, f"attempt {attempt} did not drop"
+
+
+def test_replan_defaults_to_the_first_rung_when_no_attempt_is_given():
+    assert inspect.signature(policy.replan).parameters["attempt"].default == 0
 
 
 def test_replan_leaves_a_missions_own_trailing_move_alone():

@@ -40,8 +40,16 @@ Selection is two env vars, both read once at import for the same reason
 work with nothing installed and nothing running, so a test that never touches
 a model must not pay for deciding whether it should.
 
-    AGENT_POLICY      "llm" (default) or "deterministic"
+    AGENT_POLICY      "llm" (default), "deterministic" or "taxonomy"
     AGENT_PERMANENCE  "keywords" (default) or "llm"
+
+"taxonomy" is the third arm and lives in ``runtime/taxonomy.py``: no model
+either, but it reads the fault text through a fixed fault taxonomy and a
+decision table, and hands everything a class does not decide back to the
+functions here. Every ``deterministic()`` check below is true for it too --
+it is a no-model arm and takes the no-model branch at every seam -- and the
+two places where it decides differently (``triage_node._on_interpret``,
+``mission_planner_node._run_planner``) ask ``taxonomy()`` explicitly.
 
 The second of those exists only because of the sixth seam below. It does not
 choose an arm the way ``AGENT_POLICY`` does -- see ``permanence``'s own
@@ -85,7 +93,12 @@ from . import llm
 # Selection
 # ---------------------------------------------------------------------------
 
-_POLICIES = frozenset({"llm", "deterministic"})
+_POLICIES = frozenset({"llm", "deterministic", "taxonomy"})
+
+#: The arms that make no model call. ``deterministic()`` answers for both:
+#: every seam's "no model" branch is the right branch for either, and the
+#: taxonomy arm's own two decisions are gated on ``taxonomy()`` inside it.
+_NO_MODEL = frozenset({"deterministic", "taxonomy"})
 
 #: Read once, at import, exactly like ``llm.MODEL`` and friends. Anything
 #: other than the two names below is almost certainly a typo in a launch file
@@ -100,22 +113,32 @@ if ACTIVE not in _POLICIES:
 
 
 def deterministic() -> bool:
-    """Whether the deterministic arm is active. Checked at every call site."""
-    return ACTIVE == "deterministic"
+    """Whether a no-model arm is active. Checked at every call site.
+
+    True for ``"deterministic"`` and for ``"taxonomy"`` alike: both take the
+    closed-form branch at every seam, and only the taxonomy arm's own two
+    call sites need to tell them apart (``taxonomy()``).
+    """
+    return ACTIVE in _NO_MODEL
+
+
+def taxonomy() -> bool:
+    """Whether the taxonomy arm specifically is active."""
+    return ACTIVE == "taxonomy"
 
 
 def label() -> str:
     """What produced a decision, for anything that logs or reports a model.
 
-    ``llm.MODEL`` names the model when the policy is "llm"; the deterministic
-    arm has no model to name, so it names the arm instead. A results file
+    ``llm.MODEL`` names the model when the policy is "llm"; a no-model arm
+    has no model to name, so it names the arm instead. A results file
     whose ``model`` column read the same string whichever arm actually ran a
     mission could never say which one produced the row in front of it -- the
     one thing an ablation study cannot afford to be ambiguous about. Reads
     ``llm.MODEL`` fresh on every call, not a value cached at import, so a test
     that monkeypatches it after the fact still sees the patch.
     """
-    return "deterministic" if deterministic() else llm.MODEL
+    return ACTIVE if deterministic() else llm.MODEL
 
 
 # ---------------------------------------------------------------------------
@@ -341,24 +364,113 @@ def interpret_note() -> Dict:
 # ---------------------------------------------------------------------------
 
 
-def replan(pruned_xml: str, failure_node: str, mission_tasks, ontology) -> str:
-    """Cut the failed unit out of the plan and repair what that leaves
+def _defer(pruned_xml: str, task, mission_tasks):
+    """The plan with the failed unit moved to the end, dropping nothing.
+
+    ``remove_task`` then ``insert_task`` -- the same two functions an auction
+    already uses to move a unit between robots, composed here to move one
+    within a single plan. ``insert_task`` appends to the main tree rather
+    than computing a position, which is exactly what is wanted: last is the
+    only position that needs no judgement, and it is the one that says "try
+    this again after everything that might still work."
+
+    None when the failed unit is the only task in the plan -- deferring the
+    sole remaining unit reorders nothing and would hand the arbiter back the
+    plan it already has.
+    """
+    without = mission_tasks.remove_task(pruned_xml, task.task_id)
+    if without is None or not mission_tasks.tasks_in(without):
+        return None
+    return mission_tasks.insert_task(without, task)
+
+
+def _drop(pruned_xml: str, task, mission_tasks):
+    """The plan with the failed unit cut out entirely. None when that would
+    leave no task at all, which is "no candidate" rather than an empty plan.
+    """
+    without = mission_tasks.remove_task(pruned_xml, task.task_id)
+    if without is None or not mission_tasks.tasks_in(without):
+        return None
+    return without
+
+
+#: The two rungs of the edit ladder, by name, so a ladder can be written
+#: down as a tuple and handed around (``taxonomy.REPLAN_LADDERS``).
+DEFER = "defer"
+DROP = "drop"
+_RUNGS = {DEFER: _defer, DROP: _drop}
+
+#: The ladder ``replan`` climbs: least destructive first.
+DEFAULT_LADDER = (DEFER, DROP)
+
+
+def replan(
+    pruned_xml: str,
+    failure_node: str,
+    mission_tasks,
+    ontology,
+    attempt: int = 0,
+) -> str:
+    """Edit the plan around the failed unit and repair what that leaves
     behind, using only the action grammar.
+
+    ``attempt`` is how many times the arbiter has already rejected a
+    candidate for this same failure (``mission_planner_node.
+    _rejection_retries``), and it selects an edit off a fixed ladder, least
+    destructive first:
+
+    ===========  ==========================================================
+    ``attempt``  edit
+    ===========  ==========================================================
+    0            **defer** -- move the failed unit to the end of the plan.
+                 Drops nothing, so it cannot be refused as an unjustified
+                 drop, and it is the correct reading of most faults: the
+                 step failed *now*, which is not the same as the step being
+                 impossible.
+    >= 1         **drop** -- cut the unit out, the edit deferring did not
+                 get accepted for.
+    ===========  ==========================================================
+
+    That the ladder exists at all is the point, and it is worth saying why
+    rather than leaving it as a tuning detail. The arbiter does not reject a
+    candidate silently: it publishes a structured reason on
+    ``/mission/rejection``, and ``_on_rejection`` hands that back to the
+    planner as feedback. The language-model branch has always used it -- the
+    reason goes into the retry prompt. A closed-form policy that ignored it
+    would re-submit the identical edit until ``MAX_REJECTION_RETRIES`` ran
+    out and the mission was reported as given up, which is not a policy
+    reaching a wrong conclusion but a policy never reaching one at all, and
+    it would make every rejection-gated scenario score the same regardless
+    of what the policy actually decided. Escalating on rejection is what
+    makes the deterministic arm's result a decision rather than an artifact
+    of the first edit it happened to try.
+
+    Deferring first is not a fallback, it is the better default: dropping a
+    unit asserts the work will never be doable, which is a judgement about
+    permanence, and permanence is exactly what a policy reading only
+    structured state cannot establish. Moving the unit to the end asserts
+    only that it did not work *just now*, which is the one thing the fault
+    event does establish. A drop is the escalation, reached when the plan
+    that gave up nothing was refused anyway.
+
+    A defer that cannot be built at all (the failed unit is the only task
+    left) falls through to the drop on the same attempt rather than wasting
+    a rejection round-trip on an edit this module already knows it cannot
+    produce.
 
     ``mission_tasks`` and ``ontology`` are ``mission_planner_node``'s own
     imports of those two modules, handed in rather than imported by this file
     -- see the module docstring for why: this file lives in ``runtime``, and
     the mission vocabulary lives one layer over, in ``mission``.
 
-    The language-model branch is asked to rewrite the plan; this does the one
-    edit that needs no judgement at all: the leaf named in the fault has
+    The language-model branch is asked to rewrite the plan; this makes only
+    edits that need no judgement at all. The leaf named in the fault has
     already failed, so the unit it belongs to is resolved with
-    ``mission_tasks.task_for_node`` and cut out whole with
-    ``mission_tasks.remove_task`` -- the same two functions ``triage_node``
-    uses to say what an escalation is offering the fleet, applied here to say
-    what is no longer this robot's problem.
+    ``mission_tasks.task_for_node`` -- the same function ``triage_node`` uses
+    to say what an escalation is offering the fleet -- and then either moved
+    to the end or cut out, per the ladder above.
 
-    Removing a unit can leave the rest of the plan in either of two states
+    Either edit can leave the rest of the plan in one of two states
     ``mission.ontology`` already has names for:
 
     * a **violation** -- a step whose required precondition nothing before it
@@ -400,19 +512,53 @@ def replan(pruned_xml: str, failure_node: str, mission_tasks, ontology) -> str:
 
     Returns "" -- which the caller's own downstream ``xsd.validate`` already
     treats as "not well-formed, do not publish" -- when the failed node
-    cannot be resolved to a unit at all, or when cutting it out leaves no
-    task in the plan. Both are "no candidate", the same outcome an LLM call
-    that raised would have produced.
+    cannot be resolved to a unit at all, or when neither edit on the ladder
+    produces a plan with any task left in it. Both are "no candidate", the
+    same outcome an LLM call that raised would have produced.
+    """
+    return replan_on(
+        pruned_xml=pruned_xml,
+        failure_node=failure_node,
+        mission_tasks=mission_tasks,
+        ontology=ontology,
+        ladder=DEFAULT_LADDER,
+        attempt=attempt,
+    )
+
+
+def replan_on(
+    pruned_xml: str,
+    failure_node: str,
+    mission_tasks,
+    ontology,
+    ladder: Tuple[str, ...],
+    attempt: int = 0,
+) -> str:
+    """``replan`` with the ladder spelled out. ``ladder`` is a tuple of rung
+    names (``DEFER``, ``DROP``); ``attempt`` picks the rung to start on, and
+    a rung that cannot be built (see ``_defer``) falls through to the next.
+
+    The rung order is the only thing a caller gets to choose. Which rungs
+    exist, and how a plan is repaired once one has been applied, are this
+    module's; ``taxonomy.replan`` chooses an order per fault class and hands
+    it here rather than editing plans itself.
     """
     task = mission_tasks.task_for_node(pruned_xml, failure_node)
     if task is None:
         return ""
 
-    removed_xml = mission_tasks.remove_task(pruned_xml, task.task_id)
-    if removed_xml is None or not mission_tasks.tasks_in(removed_xml):
+    # The ladder. Rungs before `attempt` have already been refused for this
+    # failure; submitting one again would be the loop this exists to break.
+    start = min(max(attempt, 0), len(ladder) - 1)
+    edited_xml = None
+    for rung in ladder[start:]:
+        edited_xml = _RUNGS[rung](pruned_xml, task, mission_tasks)
+        if edited_xml is not None:
+            break
+    if edited_xml is None:
         return ""
 
-    root = mission_tasks.parse(removed_xml)
+    root = mission_tasks.parse(edited_xml)
     if root is None:
         return ""
 

@@ -1,0 +1,52 @@
+{
+  "source": "computed by check_fleet_no_model.py, not a harness run",
+  "git_sha": "56b5207d88f1d1165e4336a8a50fbdb6bd4bdf3a",
+  "control": "deterministic column matches runs/20260911T231226Z",
+  "rows": [
+    {
+      "scenario": "dead_camera",
+      "expected": "re_delegate",
+      "fault_class": "sensor_fault",
+      "structured": "re_delegate",
+      "structured_correct": true,
+      "taxonomy": "re_delegate",
+      "taxonomy_correct": true
+    },
+    {
+      "scenario": "sun_blinded",
+      "expected": "drop_task(hold)",
+      "fault_class": "environment_transient",
+      "structured": "re_delegate",
+      "structured_correct": false,
+      "taxonomy": "drop_task(hold)",
+      "taxonomy_correct": true
+    },
+    {
+      "scenario": "barren_tree",
+      "expected": "drop_task(drop)",
+      "fault_class": "sensor_fault",
+      "structured": "re_delegate",
+      "structured_correct": false,
+      "taxonomy": "re_delegate",
+      "taxonomy_correct": false
+    },
+    {
+      "scenario": "blocked_aisle",
+      "expected": "drop_task(hold)",
+      "fault_class": "person_present",
+      "structured": "re_delegate",
+      "structured_correct": false,
+      "taxonomy": "drop_task(hold)",
+      "taxonomy_correct": true
+    },
+    {
+      "scenario": "person_in_aisle",
+      "expected": "drop_task(hold)",
+      "fault_class": "person_present",
+      "structured": "re_delegate",
+      "structured_correct": false,
+      "taxonomy": "drop_task(hold)",
+      "taxonomy_correct": true
+    }
+  ]
+}

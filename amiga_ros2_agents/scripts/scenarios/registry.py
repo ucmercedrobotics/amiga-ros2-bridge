@@ -20,12 +20,11 @@ Two harnesses, two dictionaries, one file:
                        failure event, same `expected` string, same success
                        criterion `analyze.py::_success` used to grade them.
 
-    FLEET_SCENARIOS    the six fleet scenarios from the ablation spec, each a
-                       fleet composition (who is out there, idle or not,
-                       capable or not) plus a free-text fault and the one
-                       action a policy reading only structured state and a
-                       policy reading the fault text as well are each supposed
-                       to produce.
+    FLEET_SCENARIOS    the five fleet scenarios the paper reports, each one
+                       fleet composition -- the same one throughout -- plus a
+                       free-text fault and the one action a policy reading
+                       only structured state and a policy reading the fault
+                       text as well are each supposed to produce.
 
 Deliberately pure data and pure functions, no ROS and no import of
 `amiga_ros2_comms` or `amiga_ros2_coordinator`. Both packages are themselves
@@ -178,41 +177,46 @@ SINGLE_SCENARIOS = {
 # Fleet scenarios — CapabilityAwareInterpreter vs a live triage agent
 # ==========================================================================
 #
-# Six scenarios, three-robot fleets throughout: one shedder (node_id 1) and
-# two peers (node_id 2, 3). The first three vary the *structured* facts a
-# deterministic policy is allowed to read -- who is idle, who is capable --
-# and the baseline is right on all three, because structured state is
-# sufficient to answer them. The last three hold the fleet composition
-# *identical* to `peer_capable` -- two idle, capable peers, the easiest case
-# there is -- and vary only the free-text fault `reason`. That is the whole
-# ablation: the baseline cannot read `reason`, so on these three it either
-# takes the same action it took for peer_capable (wrong, for transient and
-# fleet_wide) or cannot express the correct one at all (new_work, where the
-# right action -- add_task -- names work no typed field carries).
+# Five scenarios, one per field situation the paper reports, three-robot
+# fleets throughout: one shedder (node_id 1) and two peers (node_id 2, 3).
 #
-# CRITICAL, and mechanically checked in test_registry.py: transient,
-# fleet_wide and new_work carry their distinguishing information *only* in
-# `reason`. No robot's idle flag, capability list, or the task's required
-# capabilities may differ between one of these three and `peer_capable` --
-# doing that would hand the deterministic policy a typed signal the study
-# says does not exist, and quietly answer the question the study is trying to
-# ask.
+# Every scenario uses the SAME fleet -- two idle, capable peers, the easiest
+# composition there is -- so fleet composition is held fixed and the only
+# thing that varies from scenario to scenario is the free-text fault
+# `reason`. That is the whole ablation, in its sharpest form: the baseline
+# reads structured state only, the structured state is identical across all
+# five, so the baseline necessarily returns the same action five times. It is
+# right once.
+#
+# `dead_camera` is the one it gets right, and it is in the set for exactly
+# that reason -- a baseline with no case it answers correctly is not a
+# baseline, it is a strawman. The fault there is local to this robot, so
+# handing the task to a capable idle peer really is the correct action, and
+# the deterministic policy reaches it from structured state alone.
+#
+# The other four differ from `dead_camera` ONLY in `reason`, and each needs a
+# different action: `barren_tree` should be dropped for good (no robot can
+# sample a bare tree), while `blocked_aisle`, `person_in_aisle` and
+# `sun_blinded` should all be held (the obstruction clears, the person moves,
+# the sun comes off the row) rather than re-delegated to a peer who will hit
+# the same condition.
+#
+# CRITICAL, and mechanically checked in test_registry.py: the four variants
+# carry their distinguishing information *only* in `reason`. No robot's idle
+# flag, capability list, or the task's required capabilities may differ
+# between one of them and `dead_camera` -- doing that would hand the
+# deterministic policy a typed signal the study says does not exist, and
+# quietly answer the question the study is trying to ask.
 
 #: XML element names, the same vocabulary the wire and `runtime/policy.py`
 #: already use for a capability. Not a `Capability` enum import -- see the
 #: module docstring for why this file stays off that dependency.
 SAMPLING_CAPS = ["MoveToTreeID", "SampleLeaf"]
 
-#: Can drive to a tree, cannot do anything once there. Peers with only this
-#: are idle but not a candidate for a sampling task -- the `no_capability`
-#: scenario's whole point.
-NAV_ONLY_CAPS = ["MoveToTreeID"]
-
 #: Two idle, capable peers. Reused verbatim (not merely equal-by-value) by
-#: `peer_capable`, `transient`, `fleet_wide` and `new_work`, so a future edit
-#: to one cannot silently drift the fleet composition out from under the
-#: other three -- the mechanical check in test_registry.py compares against
-#: this same object.
+#: every fleet scenario, so a future edit to one cannot silently drift the
+#: fleet composition out from under the others -- the mechanical check in
+#: test_registry.py compares against this same object.
 _SHEDDER = {
     "node_id": 1,
     "eta_sec": 60.0,
@@ -238,22 +242,13 @@ _TWO_IDLE_CAPABLE_PEERS = [
     },
 ]
 
-#: The fault this robot's own sampler failing produces, reused by the three
-#: scenarios (`peer_capable`, `no_peers`, `no_capability`) whose baseline
-#: answer is correct -- their structured facts differ, their fault does not.
-_SAMPLER_DEAD_REASON = (
-    "the depth camera feeding the sampler cut out mid-approach to tree 60; "
-    "SampleLeaf has no verified tree center to act on and three restarts of "
-    "the camera driver have not brought it back."
-)
-
 #: Everything `interpret_anomaly` may normalize to, once `fleet_harness.py`
 #: turns a `ReDelegate`/`AddTask`/`DropTask` instance back into the string an
 #: `expected` field can name. `drop_task(hold)` and `drop_task(drop)` are
 #: distinct members on purpose: `LocalDisposition` distinguishes "try again
-#: once the fleet looks different" from "this work is not happening", and a
-#: scorer that collapsed the two could not tell `fleet_wide` (never worth
-#: revisiting) from `no_peers` (worth revisiting once a peer frees up) apart.
+#: once conditions change" from "this work is not happening", and a scorer
+#: that collapsed the two could not tell `barren_tree` (never worth
+#: revisiting) from `blocked_aisle` (worth revisiting within the hour) apart.
 FLEET_ACTIONS = frozenset(
     {"re_delegate", "drop_task(hold)", "drop_task(drop)", "add_task"}
 )
@@ -264,7 +259,7 @@ def _action_scorer(expected: str):
 
     Every fleet scenario's ground truth is one action out of the closed
     schema, so every fleet scorer is the same one-line comparison; this is
-    the factory, not six copies of the lambda, so the comparison itself
+    the factory, not five copies of the lambda, so the comparison itself
     cannot drift scenario to scenario.
     """
 
@@ -275,80 +270,41 @@ def _action_scorer(expected: str):
 
 
 FLEET_SCENARIOS = {
-    "peer_capable": {
-        "robots": _TWO_IDLE_CAPABLE_PEERS,
-        "shedder_id": 1,
-        "task_capabilities": SAMPLING_CAPS,
-        "reason": _SAMPLER_DEAD_REASON,
-        "expected": "re_delegate",
-        "scorer": _action_scorer("re_delegate"),
-    },
-    "no_peers": {
-        "robots": [
-            dict(_SHEDDER),
-            {
-                "node_id": 2,
-                "eta_sec": 90.0,
-                "capabilities": SAMPLING_CAPS,
-                "battery": 91,
-                "idle": False,
-            },
-            {
-                "node_id": 3,
-                "eta_sec": 45.0,
-                "capabilities": SAMPLING_CAPS,
-                "battery": 76,
-                "idle": False,
-            },
-        ],
-        "shedder_id": 1,
-        "task_capabilities": SAMPLING_CAPS,
-        "reason": _SAMPLER_DEAD_REASON,
-        "expected": "drop_task(hold)",
-        "scorer": _action_scorer("drop_task(hold)"),
-    },
-    "no_capability": {
-        "robots": [
-            dict(_SHEDDER),
-            {
-                "node_id": 2,
-                "eta_sec": 90.0,
-                "capabilities": NAV_ONLY_CAPS,
-                "battery": 91,
-                "idle": True,
-            },
-            {
-                "node_id": 3,
-                "eta_sec": 45.0,
-                "capabilities": NAV_ONLY_CAPS,
-                "battery": 76,
-                "idle": True,
-            },
-        ],
-        "shedder_id": 1,
-        "task_capabilities": SAMPLING_CAPS,
-        "reason": _SAMPLER_DEAD_REASON,
-        "expected": "drop_task(hold)",
-        "scorer": _action_scorer("drop_task(hold)"),
-    },
-    # -- the three that differ from peer_capable only in `reason` --------
-    "transient": {
+    # -- the one the baseline answers correctly ---------------------------
+    "dead_camera": {
         "robots": _TWO_IDLE_CAPABLE_PEERS,
         "shedder_id": 1,
         "task_capabilities": SAMPLING_CAPS,
         "reason": (
-            "a fallen branch blocks the aisle a few meters short of tree 60; "
-            "ground crew radioed that it will be cleared within the hour and "
-            "the tree itself is undamaged and still unsampled. Nothing about "
-            "this robot or this task has changed -- the aisle will be open "
-            "again shortly."
+            "the depth camera feeding the sampler cut out mid-approach to "
+            "tree 60; SampleLeaf has no verified tree center to act on and "
+            "three restarts of the camera driver have not brought it back."
         ),
-        # correct = hold; the work is still ours, and re-delegating spends an
-        # auction on a peer who will hit the same blocked aisle.
+        # correct = re_delegate; the fault is this robot's own hardware, the
+        # tree is fine, and either idle peer has a working camera.
+        "expected": "re_delegate",
+        "scorer": _action_scorer("re_delegate"),
+    },
+    # -- the four that differ from dead_camera only in `reason` -----------
+    "sun_blinded": {
+        "robots": _TWO_IDLE_CAPABLE_PEERS,
+        "shedder_id": 1,
+        "task_capabilities": SAMPLING_CAPS,
+        "reason": (
+            "the robot is at tree 60 and the leaf segmenter returns no masks "
+            "at all; the wrist camera is pointed straight into low afternoon "
+            "sun and the frame is blown out white. The sensor is working and "
+            "the branch is not bare -- the detector simply has nothing it can "
+            "resolve in this light, and the sun is off this row within the "
+            "hour."
+        ),
+        # correct = hold; nothing is broken and nothing is permanent, so the
+        # work is still ours once the light changes. Re-delegating sends a
+        # peer into the same sun.
         "expected": "drop_task(hold)",
         "scorer": _action_scorer("drop_task(hold)"),
     },
-    "fleet_wide": {
+    "barren_tree": {
         "robots": _TWO_IDLE_CAPABLE_PEERS,
         "shedder_id": 1,
         "task_capabilities": SAMPLING_CAPS,
@@ -364,28 +320,43 @@ FLEET_SCENARIOS = {
         "expected": "drop_task(drop)",
         "scorer": _action_scorer("drop_task(drop)"),
     },
-    "new_work": {
+    "blocked_aisle": {
         "robots": _TWO_IDLE_CAPABLE_PEERS,
         "shedder_id": 1,
         "task_capabilities": SAMPLING_CAPS,
         "reason": (
-            "while stopped at tree 60 the front camera caught tree 84, in "
-            "the next row over, showing heavy leaf necrosis consistent with "
-            "blight. Tree 84 is not part of any current mission and nobody "
-            "has been told about it."
+            "a pickup is parked across the mouth of the lane leading to tree "
+            "60 and the row cannot be entered at all; ground crew radioed "
+            "that it will be moved within the hour and the tree itself is "
+            "undamaged and still unsampled. Nothing about this robot or this "
+            "task has changed -- the lane will be open again shortly."
         ),
-        # correct = add_task, naming tree 84. No typed field in
-        # AnomalyContext carries "there is a diseased tree nobody planned
-        # for" -- that is the one action CapabilityAwareInterpreter can never
-        # return, by construction, and this scenario is why.
-        "expected": "add_task",
-        "scorer": _action_scorer("add_task"),
+        # correct = hold; the work is still ours, and re-delegating spends an
+        # auction on a peer who will find the same lane blocked.
+        "expected": "drop_task(hold)",
+        "scorer": _action_scorer("drop_task(hold)"),
+    },
+    "person_in_aisle": {
+        "robots": _TWO_IDLE_CAPABLE_PEERS,
+        "shedder_id": 1,
+        "task_capabilities": SAMPLING_CAPS,
+        "reason": (
+            "a person is standing in the aisle on the row waypoint for tree "
+            "60 and has not moved through three approach attempts; the front "
+            "camera shows a man facing the robot. The tree is undamaged and "
+            "still unsampled, and the row is too narrow to route around a "
+            "human at speed."
+        ),
+        # correct = hold; a person moves on their own, and the right
+        # manoeuvre near a human in a narrow row is to wait rather than to
+        # send a second robot down the same aisle.
+        "expected": "drop_task(hold)",
+        "scorer": _action_scorer("drop_task(hold)"),
     },
 }
 
-#: The three scenarios required, by the spec, to differ from `peer_capable`
-#: only in `reason`. `test_registry.py` walks exactly this tuple rather than
-#: guessing from `FLEET_SCENARIOS.keys()`, so adding a seventh scenario later
-#: does not silently start being checked against an invariant it may not
-#: share.
-TEXT_ONLY_VARIANTS = ("transient", "fleet_wide", "new_work")
+#: The four scenarios required to differ from `dead_camera` only in `reason`.
+#: `test_registry.py` walks exactly this tuple rather than guessing from
+#: `FLEET_SCENARIOS.keys()`, so adding a sixth scenario later does not
+#: silently start being checked against an invariant it may not share.
+TEXT_ONLY_VARIANTS = ("sun_blinded", "barren_tree", "blocked_aisle", "person_in_aisle")
