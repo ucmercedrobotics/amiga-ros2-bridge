@@ -36,7 +36,7 @@ from rclpy.node import Node
 from std_msgs.msg import String
 
 from ..mission import mission_tasks, ontology, orchard, xsd
-from ..runtime import llm, policy, prompts, spin
+from ..runtime import llm, policy, prompts, spin, taxonomy
 from ..runtime.status import StatusPublisher
 
 # ---------------------------------------------------------------------------
@@ -945,12 +945,33 @@ class MissionPlannerNode(Node):
         # state -- but it costs a template render, not a model call, so
         # leaving it in place here is what keeps this branch to a
         # substitution rather than a second copy of steps 1-6.
-        if policy.deterministic():
+        if policy.taxonomy():
+            # Same ladder as the deterministic arm below, but the fault's
+            # class picks which rung to start on -- the one place on this
+            # seam the taxonomy arm reads the fault text. See
+            # runtime/taxonomy.py's REPLAN_LADDERS.
+            edited_xml = taxonomy.replan(
+                pruned_xml=pruned_xml,
+                failure_node=failure_node,
+                mission_tasks=mission_tasks,
+                ontology=ontology,
+                reason=reason,
+                attempt=self._rejection_retries,
+            )
+        elif policy.deterministic():
+            # `attempt` is what makes this a policy rather than one fixed
+            # edit resubmitted until the retries run out: the arbiter's
+            # rejection reason already comes back on /mission/rejection and
+            # is already fed to the model branch through the retry prompt,
+            # so the deterministic branch gets the same feedback in the one
+            # form a closed-form policy can act on -- how many times it has
+            # been refused for this failure. See policy.replan's ladder.
             edited_xml = policy.replan(
                 pruned_xml=pruned_xml,
                 failure_node=failure_node,
                 mission_tasks=mission_tasks,
                 ontology=ontology,
+                attempt=self._rejection_retries,
             )
         else:
             try:

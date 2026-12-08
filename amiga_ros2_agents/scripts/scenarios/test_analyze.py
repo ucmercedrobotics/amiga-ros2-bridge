@@ -92,7 +92,7 @@ def test_deterministic_point_outcome_of_a_constant_arm_has_zero_variance_and_no_
     # Twenty seeds, same decision, same correctness every time -- exactly
     # what the deterministic arm is supposed to look like.
     trials = [("re_delegate", True)] * 20
-    outcome = deterministic_point_outcome("fleet/peer_capable", trials)
+    outcome = deterministic_point_outcome("fleet/dead_camera", trials)
     assert outcome["constant"] is True
     assert outcome["variance"] == 0.0
     assert outcome["decision"] == "re_delegate"
@@ -101,11 +101,11 @@ def test_deterministic_point_outcome_of_a_constant_arm_has_zero_variance_and_no_
 
 
 def test_deterministic_point_outcome_of_a_constant_but_incorrect_arm_still_has_zero_variance():
-    # Constant does not mean correct -- fleet_wide's baseline is constant
+    # Constant does not mean correct -- barren_tree's baseline is constant
     # AND wrong, and that combination must not be mistaken for the warning
     # case just because "correct" is False.
     trials = [("re_delegate", False)] * 20
-    outcome = deterministic_point_outcome("fleet/fleet_wide", trials)
+    outcome = deterministic_point_outcome("fleet/barren_tree", trials)
     assert outcome["constant"] is True
     assert outcome["variance"] == 0.0
     assert outcome["correct"] is False
@@ -117,11 +117,11 @@ def test_deterministic_point_outcome_of_a_varying_arm_triggers_the_loud_warning(
     # leaking into a policy the design assumes is seed-invariant. This must
     # be flagged loudly, not averaged into a quiet variance number.
     trials = [("re_delegate", True)] * 19 + [("drop_task(hold)", False)]
-    outcome = deterministic_point_outcome("fleet/peer_capable", trials)
+    outcome = deterministic_point_outcome("fleet/dead_camera", trials)
     assert outcome["constant"] is False
     assert outcome["warning"] is not None
     assert "NONDETERMINISM DETECTED" in outcome["warning"]
-    assert "fleet/peer_capable" in outcome["warning"]
+    assert "fleet/dead_camera" in outcome["warning"]
 
 
 def test_deterministic_point_outcome_flags_varying_decisions_even_if_correctness_does_not_vary():
@@ -130,7 +130,7 @@ def test_deterministic_point_outcome_flags_varying_decisions_even_if_correctness
     # broken seed-invariance assumption -- the check must key off the
     # decision itself, not merely off `correct`.
     trials = [("re_delegate", False)] * 10 + [("drop_task(drop)", False)] * 10
-    outcome = deterministic_point_outcome("fleet/fleet_wide", trials)
+    outcome = deterministic_point_outcome("fleet/barren_tree", trials)
     assert outcome["constant"] is False
     assert outcome["warning"] is not None
     assert outcome["variance"] == 0.0  # correctness alone never varied

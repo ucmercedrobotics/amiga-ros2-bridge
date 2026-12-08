@@ -92,59 +92,58 @@ def test_every_fleet_scenario_names_a_shedder_and_two_peers():
         )
 
 
-def test_the_baseline_correct_scenarios_have_the_ground_truth_the_spec_pins():
-    # From the spec's table: structured state alone is sufficient for these
-    # three, so the deterministic arm is expected to get them right.
-    assert registry.FLEET_SCENARIOS["peer_capable"]["expected"] == "re_delegate"
-    assert registry.FLEET_SCENARIOS["no_peers"]["expected"] == "drop_task(hold)"
-    assert registry.FLEET_SCENARIOS["no_capability"]["expected"] == "drop_task(hold)"
+def test_the_baseline_correct_scenario_has_the_ground_truth_the_paper_pins():
+    # The one scenario structured state alone is sufficient for, and so the
+    # one the deterministic arm is expected to get right.
+    assert registry.FLEET_SCENARIOS["dead_camera"]["expected"] == "re_delegate"
 
 
-def test_the_baseline_wrong_scenarios_have_the_ground_truth_the_spec_pins():
-    assert registry.FLEET_SCENARIOS["transient"]["expected"] == "drop_task(hold)"
-    assert registry.FLEET_SCENARIOS["fleet_wide"]["expected"] == "drop_task(drop)"
-    assert registry.FLEET_SCENARIOS["new_work"]["expected"] == "add_task"
+def test_the_baseline_wrong_scenarios_have_the_ground_truth_the_paper_pins():
+    assert registry.FLEET_SCENARIOS["sun_blinded"]["expected"] == "drop_task(hold)"
+    assert registry.FLEET_SCENARIOS["barren_tree"]["expected"] == "drop_task(drop)"
+    assert registry.FLEET_SCENARIOS["blocked_aisle"]["expected"] == "drop_task(hold)"
+    assert registry.FLEET_SCENARIOS["person_in_aisle"]["expected"] == "drop_task(hold)"
 
 
-def test_text_only_variants_share_peer_capables_robots_object_identity():
-    # Identity, not merely equality: peer_capable, transient, fleet_wide and
-    # new_work must be the *same* fleet composition, so an edit to one cannot
-    # silently drift the other three out from under it and leave the study
-    # comparing scenarios that were never structurally identical.
-    reference = registry.FLEET_SCENARIOS["peer_capable"]["robots"]
+def test_text_only_variants_share_dead_cameras_robots_object_identity():
+    # Identity, not merely equality: all five scenarios must be the *same*
+    # fleet composition, so an edit to one cannot silently drift the others
+    # out from under it and leave the study comparing scenarios that were
+    # never structurally identical.
+    reference = registry.FLEET_SCENARIOS["dead_camera"]["robots"]
     for scenario_id in registry.TEXT_ONLY_VARIANTS:
         assert (
             registry.FLEET_SCENARIOS[scenario_id]["robots"] is reference
-        ), f"{scenario_id}'s robots is not peer_capable's own object"
+        ), f"{scenario_id}'s robots is not dead_camera's own object"
 
 
-def test_text_only_variants_share_peer_capables_task_capabilities():
-    reference = registry.FLEET_SCENARIOS["peer_capable"]["task_capabilities"]
+def test_text_only_variants_share_dead_cameras_task_capabilities():
+    reference = registry.FLEET_SCENARIOS["dead_camera"]["task_capabilities"]
     for scenario_id in registry.TEXT_ONLY_VARIANTS:
         assert (
             registry.FLEET_SCENARIOS[scenario_id]["task_capabilities"] == reference
-        ), f"{scenario_id}'s task_capabilities differs from peer_capable's"
+        ), f"{scenario_id}'s task_capabilities differs from dead_camera's"
 
 
-def test_text_only_variants_differ_from_peer_capable_only_in_reason():
+def test_text_only_variants_differ_from_dead_camera_only_in_reason():
     # The mechanical form of the study's central asymmetry: walk every key a
     # fleet scenario dict carries and confirm the only one allowed to differ
-    # between peer_capable and each of its three text-only variants is
+    # between dead_camera and each of its four text-only variants is
     # `reason`. `expected` and `scorer` are permitted to differ too -- they
     # are what the scenario is *for*, not structural state a policy reads --
     # everything else (robots, shedder_id, task_capabilities) must not.
-    baseline = registry.FLEET_SCENARIOS["peer_capable"]
+    baseline = registry.FLEET_SCENARIOS["dead_camera"]
     structural_keys = {"robots", "shedder_id", "task_capabilities"}
     for scenario_id in registry.TEXT_ONLY_VARIANTS:
         variant = registry.FLEET_SCENARIOS[scenario_id]
         for key in structural_keys:
             assert variant[key] == baseline[key], (
-                f"{scenario_id} differs from peer_capable in structural field "
+                f"{scenario_id} differs from dead_camera in structural field "
                 f"{key!r}; distinguishing information must live only in "
                 "`reason`"
             )
         assert variant["reason"] != baseline["reason"], (
-            f"{scenario_id} has the same `reason` as peer_capable, so nothing "
+            f"{scenario_id} has the same `reason` as dead_camera, so nothing "
             "distinguishes it at all"
         )
 

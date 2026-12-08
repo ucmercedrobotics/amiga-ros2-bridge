@@ -41,7 +41,7 @@ messages carried per trial, with the seed kept as the unit of variation
 there because it still does real work at that layer: it drives the fleet's
 backoff jitter, so the *outcome* of a trial (which peer wins an auction) can
 vary seed to seed even when the deterministic arm's *decision* does not --
-this is where a wrong `re_delegate` (`fleet_wide`, most saliently) is
+this is where a wrong `re_delegate` (`barren_tree`, most saliently) is
 expected to show its cost even on a trial where `correct` alone would not
 reveal it.
 
@@ -254,6 +254,13 @@ def deterministic_point_outcome(label: str, trials):
     }
 
 
+#: The arms that are fixed functions of the scenario -- no model, no seed
+#: read -- and so get a FACT row rather than a Wilson interval. `taxonomy`
+#: reads the fault text, but through a frozen table, so it is exactly as
+#: fixed as `deterministic` and reported the same way.
+FIXED_ARMS = ("deterministic", "taxonomy")
+
+
 def _print_accuracy_table(records):
     """Per `(harness, arm, scenario)` accuracy with a Wilson 95% CI.
 
@@ -266,7 +273,7 @@ def _print_accuracy_table(records):
     """
     cells = defaultdict(list)
     for r in records:
-        if r["arm"] == "deterministic":
+        if r["arm"] in FIXED_ARMS:
             continue
         cells[(r["harness"], r["arm"], r["scenario"])].append(r)
 
@@ -314,32 +321,33 @@ def _print_deterministic_point_outcomes(records):
     sampled quantity with an associated interval -- there isn't one.
     """
     grouped = _group_trials(records)
-    keys = sorted(
-        {(h, s) for (h, s, a) in grouped if a == "deterministic"},
-    )
-    if not keys:
-        return
-
-    print(
-        "\n[deterministic arm] FACT per scenario -- fixed function, not a "
-        "sample: no CI, no p-value (variance across seeds should be 0.0)"
-    )
-    print(
-        f"{'':4} {'harness':7} {'scenario':14} {'n':>3} {'decision':16} "
-        f"{'correct':>7} {'variance':>9}"
-    )
-    print("=" * 66)
-    for harness, scenario in keys:
-        trials = grouped[(harness, scenario, "deterministic")]
-        outcome = deterministic_point_outcome(f"{harness}/{scenario}", trials)
-        print(
-            f"FACT {harness:7} {scenario:14} {outcome['n']:>3} "
-            f"{str(outcome['decision']):16} {str(outcome['correct']):>7} "
-            f"{outcome['variance']:>9.4f}"
+    for fixed_arm in FIXED_ARMS:
+        keys = sorted(
+            {(h, s) for (h, s, a) in grouped if a == fixed_arm},
         )
-        if outcome["warning"]:
-            print(f"  !!! {outcome['warning']}")
-    print("=" * 66)
+        if not keys:
+            continue
+
+        print(
+            f"\n[{fixed_arm} arm] FACT per scenario -- fixed function, not a "
+            "sample: no CI, no p-value (variance across seeds should be 0.0)"
+        )
+        print(
+            f"{'':4} {'harness':7} {'scenario':14} {'n':>3} {'decision':16} "
+            f"{'correct':>7} {'variance':>9}"
+        )
+        print("=" * 66)
+        for harness, scenario in keys:
+            trials = grouped[(harness, scenario, fixed_arm)]
+            outcome = deterministic_point_outcome(f"{harness}/{scenario}", trials)
+            print(
+                f"FACT {harness:7} {scenario:14} {outcome['n']:>3} "
+                f"{str(outcome['decision']):16} {str(outcome['correct']):>7} "
+                f"{outcome['variance']:>9.4f}"
+            )
+            if outcome["warning"]:
+                print(f"  !!! {outcome['warning']}")
+        print("=" * 66)
 
 
 def _print_comparison_table(records):
@@ -365,49 +373,51 @@ def _print_comparison_table(records):
     for harness in harnesses:
         scenarios = sorted({s for (h, s, _a) in grouped if h == harness})
         arms = sorted({a for (h, _s, a) in grouped if h == harness})
-        if "deterministic" not in arms:
+        references = [a for a in FIXED_ARMS if a in arms]
+        if not references:
             print(
-                f"\n[comparison] {harness}: no deterministic arm in this run -- nothing to compare against"
+                f"\n[comparison] {harness}: no fixed-function arm in this run -- nothing to compare against"
             )
             continue
-        llm_arms = [a for a in arms if a != "deterministic"]
+        llm_arms = [a for a in arms if a not in FIXED_ARMS]
 
-        det_outcome_by_scenario = {
-            scenario: deterministic_point_outcome(
-                f"{harness}/{scenario}", grouped[(harness, scenario, "deterministic")]
-            )
-            for scenario in scenarios
-            if (harness, scenario, "deterministic") in grouped
-        }
-
-        for arm in llm_arms:
-            print(
-                f"\n[comparison] {harness}: {arm} vs deterministic "
-                f"(baseline FACT vs LLM arm's Wilson 95% CI -- no p-value, see docstring)"
-            )
-            print(
-                f"{'scenario':14} {'n':>4} {'k':>4} {'baseline':>10} "
-                f"{'wilson95':>15} {'verdict':>15}"
-            )
-            print("-" * 66)
-
-            for scenario in scenarios:
-                det_outcome = det_outcome_by_scenario.get(scenario)
-                trials = grouped.get((harness, scenario, arm), [])
-                if det_outcome is None or not trials:
-                    print(
-                        f"{scenario:14}  (no deterministic reference or no {arm} trials)"
-                    )
-                    continue
-                n = len(trials)
-                k = sum(1 for _, correct in trials if correct)
-                lo, hi = wilson(k, n)
-                verdict = ci_verdict(det_outcome["correct"], lo, hi)
-                ref = "correct" if det_outcome["correct"] else "incorrect"
-                print(
-                    f"{scenario:14} {n:>4} {k:>4} {ref:>10} "
-                    f"[{lo:.2f},{hi:.2f}]{'':>4} {verdict:>15}"
+        for reference in references:
+            det_outcome_by_scenario = {
+                scenario: deterministic_point_outcome(
+                    f"{harness}/{scenario}", grouped[(harness, scenario, reference)]
                 )
+                for scenario in scenarios
+                if (harness, scenario, reference) in grouped
+            }
+
+            for arm in llm_arms:
+                print(
+                    f"\n[comparison] {harness}: {arm} vs {reference} "
+                    f"(baseline FACT vs LLM arm's Wilson 95% CI -- no p-value, see docstring)"
+                )
+                print(
+                    f"{'scenario':14} {'n':>4} {'k':>4} {'baseline':>10} "
+                    f"{'wilson95':>15} {'verdict':>15}"
+                )
+                print("-" * 66)
+
+                for scenario in scenarios:
+                    det_outcome = det_outcome_by_scenario.get(scenario)
+                    trials = grouped.get((harness, scenario, arm), [])
+                    if det_outcome is None or not trials:
+                        print(
+                            f"{scenario:14}  (no {reference} reference or no {arm} trials)"
+                        )
+                        continue
+                    n = len(trials)
+                    k = sum(1 for _, correct in trials if correct)
+                    lo, hi = wilson(k, n)
+                    verdict = ci_verdict(det_outcome["correct"], lo, hi)
+                    ref = "correct" if det_outcome["correct"] else "incorrect"
+                    print(
+                        f"{scenario:14} {n:>4} {k:>4} {ref:>10} "
+                        f"[{lo:.2f},{hi:.2f}]{'':>4} {verdict:>15}"
+                    )
 
 
 def _print_fleet_secondary_table(records):
