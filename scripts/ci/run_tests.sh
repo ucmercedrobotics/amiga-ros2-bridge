@@ -116,7 +116,7 @@ set -u
 # they are split out rather than left to block every merge.
 #
 #   exclude   everything but the linters -- the check that gates main
-#   only      just the linters -- advisory, reports the existing debt
+#   only      just the linters (`make ci-lint`); CI does not run them
 #   include   both, which is what you want once the debt is paid off
 #
 # --no-tests=ignore keeps 'only' from failing the CMake packages that have no

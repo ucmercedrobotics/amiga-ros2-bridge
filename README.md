@@ -142,8 +142,5 @@ Foxglove: `make foxglove` serves on port `8766`, because farm-ng's bridge uses `
 `make repo-init` installs the pre-commit hooks. To reproduce CI locally, in the same image:
 ```bash
 make ci-test   # what gates main
-make ci-lint   # ament copyright/flake8/pep257, advisory
+make ci-lint   # ament copyright/flake8/pep257; not run in CI
 ```
-The ament linters are advisory until the packages in `scripts/ci/packages.txt`
-pass them; then set `LINTERS=include` on the build step in `ci.yml` and drop
-the advisory step.

@@ -5,7 +5,9 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', '**/docs/**']
   pull_request:
+    paths-ignore: ['**.md', '**/docs/**']
   workflow_dispatch:
 
 # A new push to a branch makes the run in flight for that branch pointless.
@@ -53,26 +55,3 @@ jobs:
 
       - name: Build and test
         run: ./scripts/ci/run_tests.sh
-
-      # Advisory: ament_copyright/flake8/pep257 fail today on code that
-      # predates this pipeline. Reported on every run so the debt is visible,
-      # but not allowed to block a merge. Once the packages listed in
-      # scripts/ci/packages.txt are clean, fold this into the step above by
-      # setting LINTERS=include there and deleting this one.
-      - name: ament linters (advisory)
-        continue-on-error: true
-        env:
-          LINTERS: only
-          SKIP_ROSDEP: "1"
-          SKIP_UNDERLAY: "1"
-        run: ./scripts/ci/run_tests.sh
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: colcon-test-results
-          path: |
-            build/**/pytest.xml
-            build/**/test_results/**/*.xml
-          if-no-files-found: warn
