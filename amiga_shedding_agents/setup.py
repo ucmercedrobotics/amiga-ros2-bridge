@@ -2,7 +2,7 @@ import os
 from glob import glob
 from setuptools import find_packages, setup
 
-package_name = "amiga_ros2_agents"
+package_name = "amiga_shedding_agents"
 
 
 def prompt_data_files():
@@ -42,9 +42,9 @@ setup(
     tests_require=["pytest"],
     entry_points={
         "console_scripts": [
-            "triage = amiga_ros2_agents.coordination.triage_node:main",
-            "note = amiga_ros2_agents.coordination.note_node:main",
-            "mission_bridge = amiga_ros2_agents.coordination.mission_bridge_node:main",
+            "triage = amiga_shedding_agents.triage_node:main",
+            "note = amiga_shedding_agents.note_node:main",
+            "mission_bridge = amiga_shedding_agents.mission_bridge_node:main",
         ],
     },
 )

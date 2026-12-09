@@ -1,7 +1,7 @@
 """One robot's complete agent stack, under that robot's namespace.
 
-    ros2 launch amiga_ros2_agents robot_agents.launch.py
-    ros2 launch amiga_ros2_agents robot_agents.launch.py namespace:=amiga2
+    ros2 launch amiga_shedding_agents robot_agents.launch.py
+    ros2 launch amiga_shedding_agents robot_agents.launch.py namespace:=amiga2
 
 `agents.launch.py` starts one stack for one robot and is what the real machine
 runs. This is the same set placed under a namespace, so a simulated fleet can
@@ -37,7 +37,7 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
-PACKAGE = "amiga_ros2_agents"
+PACKAGE = "amiga_shedding_agents"
 
 # world_state first, so the planner's /world_state window has frames in it by
 # the time the first BT failure arrives. mission_bridge last: it is not an agent

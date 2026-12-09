@@ -9,7 +9,7 @@ ros2 launch amiga_ros2_behavior_tree failure_scenario.launch.py \
 ```
 
 The automated version is
-[`amiga_ros2_agents/test/test_scenario_bt_fault.py`](../../../amiga_ros2_agents/test/test_scenario_bt_fault.py),
+[`amiga_shedding_agents/test/test_scenario_bt_fault.py`](../../../amiga_shedding_agents/test/test_scenario_bt_fault.py),
 which runs the same launch file and follows the fault through to a task the
 coordinator could announce.
 

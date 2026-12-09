@@ -1,48 +1,33 @@
-# amiga_ros2_agents
+# amiga_shedding_agents
 
-Home for every LLM agent on the Amiga. All five agents live in this one package
-and talk to each other over ROS topics and services — there is no HTTP layer, no
-agent discovery and no A2A. Everyone on this network is known ahead of time, so
-a DDS participant is the whole story.
+The task-shedding agents: where one robot's replanning stack meets the fleet.
+Three nodes run beside the replanning loop from
+[`amiga_bt_replanning`](../amiga_bt_replanning/README.md) (planner, arbiter,
+world state) and import its libraries, never the other way round. They talk to
+it, and to the coordinator, over ROS topics and services.
 
 ## Layout
 
-Four directories, and what separates them is what each part is allowed to know.
-The dependency direction runs down this list and never back up.
-
-| Directory | What lives there |
-| --- | --- |
-| `runtime/` | How an agent is wired, with nothing about what it decides. |
-| `mission/` | The plan document: its schema, and the tasks inside it. |
-| `replanning/` | The self-correction loop — the agents that repair a plan in flight. |
-| `coordination/` | Where this stack meets the fleet. |
-
-`runtime/` knows nothing about missions. `mission/` is a library with no
-rclpy in it, so it unit-tests with no ROS and no network. Only `replanning/`
-and `coordination/` hold a ROS node. When an agent needs something a sibling
-agent also needs, it imports the library, never the other agent.
+The package is flat. `test/test_layering.py` holds it to one rule: no module
+imports a node.
 
 | File | What it is |
 | --- | --- |
-| `runtime/llm.py` | The only LiteLLM entry point. Model/endpoint selection lives here. |
-| `runtime/prompts.py` | The only Jinja2 entry point. `render("<agent>/<file>.j2", **vars)`. |
-| `runtime/status.py` | `StatusPublisher` — every agent's status snapshot on `/agents/<name>/status`. |
-| `runtime/spin.py` | `run()` — the init/spin/shutdown every agent's `main()` delegates to. |
-| `mission/xsd.py` | BT.CPP mission schema loading, shared by the arbiter and the planner. |
-| `mission/mission_tasks.py` | The only module that turns plan XML into task records and back. |
-| `replanning/mission_planner_node.py` | **Mission planner** — minimally edits the BT.CPP XML plan on failure. |
-| `replanning/arbiter_node.py` | **Arbiter** — gates candidate edits; sole writer of `/mission/xml`. |
-| `replanning/world_state_node.py` | **World state** — aggregates action feedback into `/world_state`. |
-| `coordination/triage_node.py` | **Triage** — decides what happens to work the local loop could not recover. |
-| `coordination/note_node.py` | **Note** — reads a peer's note about work it is offering and says what it means for our bid. |
-| `coordination/mission_bridge_node.py` | **Mission bridge** — answers the coordinator's questions about the plan, read-only. |
-| `coordination/vlm_client.py` | How triage asks what the camera sees when a fault is captured. |
+| `triage_node.py` | **Triage** — decides what happens to work the local loop could not recover. |
+| `note_node.py` | **Note** — reads a peer's note about work it is offering and says what it means for our bid. |
+| `mission_bridge_node.py` | **Mission bridge** — answers the coordinator's questions about the plan, read-only. |
+| `vlm_client.py` | How triage asks what the camera sees when a fault is captured. |
+| `policy.py` | The coordination seams of the reasoning ablation; the replanning seams live in the core's `runtime/policy.py`. |
+| `taxonomy.py` | The fleet table and `interpret_anomaly` over the core's fault classes. |
+| `prompts.py` | `render()` for the `triage/` and `note/` templates; falls back to the core's templates. |
 
-`world_state` sits under `replanning/` because the planner's context window is
-what it feeds; `mission_bridge` sits under `coordination/` because the only
-reason it exists is that the coordinator never parses XML.
+`mission_bridge` exists because the coordinator never parses XML.
 
-## The replanning loop
+The planner only waits for triage's verdict when it runs with
+`use_fault_route:=true`. The launch files here set it; the core default is
+`false`, which repairs every fault.
+
+## Where triage sits in the loop
 
 ```
                        /mission/xml
@@ -207,32 +192,14 @@ send one rarely: reading a note makes the receiving auction deliberative, and a
 or every answer lands after its own bid and is counted `notes_too_late`; the
 coordinator warns at startup when it does not.
 
-### Verification
-
-Every candidate plan — a local repair or a fleet-level task transfer alike —
-passes through the same gate before it reaches the executing tree: well-formed
-XML, schema validity against the mission grammar, the ontology's preconditions
-(e.g. a leaf-sampling action requires the plan first establishes the robot is
-at that tree), and objective/viability (the only check that can abort a
-mission, bounding how much of it an edit may silently drop before local repair
-gives up). All four are `arbiter_node.py:_evaluate`'s job; see its module
-docstring for the exact order.
-
-This pipeline used to include a fifth, formal step here — a temporal-logic
-specification generated once from the pristine mission text, checked against
-each candidate with SPIN — gated behind an `ltl_verification` flag. That check,
-and the Promela model compiler it verified the plan against, have both been
-removed; this pipeline does not use LTL.
-
 ## ROS interfaces
+
+The planner, arbiter and world state are listed in the core README.
 
 | Agent | Subscribes | Publishes | Services |
 | --- | --- | --- | --- |
-| `mission_planner` | `/mission/xml`, `/rosout`, `/bt/status_change`, `/mission/fault_route`, `/mission/rejection`, `/mission/abort`, `/world_state`, `/mission/replan_request` | `/mission/candidate_xml`, `/mission/planner_status` | — |
-| `arbiter` | `/mission/candidate_xml`, `/mission/xml`, `/bt/status_change` | `/mission/xml`, `/mission/rejection`, `/mission/abort`, `/mission/viability_budget` | `/mission/verify_replan` (`amiga_interfaces/srv/VerifyReplan`) |
-| `world_state` | action feedback/status topics, `/mission_status` | `/world_state` (1 Hz JSON) | — |
-| `triage` | `/bt/status_change`, `/rosout`, `/world_state`, `/mission/xml`, `/mission/abort`, `/mission/planner_status` | `/mission/fault_route`, `/coordination/infeasible` | `/coordination/interpret_anomaly` (`amiga_interfaces/srv/InterpretAnomaly`) |
-| `note` | — | — | `/coordination/interpret_note` (`amiga_interfaces/srv/InterpretNote`) |
+| `triage` | `/bt/status_change`, `/rosout`, `/world_state`, `/mission/xml`, `/mission/abort`, `/mission/planner_status` | `/mission/fault_route`, `/coordination/infeasible` | `/coordination/interpret_anomaly` (`amiga_shedding_interfaces/srv/InterpretAnomaly`) |
+| `note` | — | — | `/coordination/interpret_note` (`amiga_shedding_interfaces/srv/InterpretNote`) |
 | `mission_bridge` | `mission/xml` | `mission/coordination_state` (latched JSON) | — |
 
 `mission_bridge` is the only node here whose topic names are *relative*, so a
@@ -268,16 +235,15 @@ also makes it a readiness signal, since the startup snapshot latches.
 Inside the container (`make bash`), from `/amiga-ros2-bridge`:
 
 ```bash
-colcon build --packages-select amiga_interfaces amiga_ros2_agents
+colcon build --packages-up-to amiga_shedding_agents
 source install/setup.bash
 
-ros2 launch amiga_ros2_agents replanning.launch.py   # planner + arbiter + world state
-ros2 launch amiga_ros2_agents agents.launch.py       # every agent, unnamespaced
-ros2 run amiga_ros2_agents arbiter                   # one agent
+ros2 launch amiga_shedding_agents agents.launch.py   # core loop + triage, note, mission bridge
+ros2 run amiga_shedding_agents triage                # one agent
 
 # One robot's stack inside a fleet. `make sim ROBOT_COUNT=3 AGENTS=true`
 # includes this per robot; see the remap note above.
-ros2 launch amiga_ros2_agents robot_agents.launch.py namespace:=amiga2
+ros2 launch amiga_shedding_agents robot_agents.launch.py namespace:=amiga2
 ```
 
 There is no wrapper script. `setup.cfg` sets the console-script shebang to
@@ -294,57 +260,5 @@ export AGENT_MODEL=hosted_vllm/openai/gpt-oss-20b   # must match `vllm serve <mo
 export AGENT_API_BASE=http://localhost:8000/v1      # "" for a cloud provider
 ```
 
-The rest of `llm.py`'s knobs (`AGENT_TEMPERATURE`, `AGENT_MAX_TOKENS`,
-`ENV_FILE_PATH`) and the prompt/schema overrides (`AGENT_PROMPT_DIR`,
-`AMIGA_XSD_PATH`) are documented at the top of `llm.py`, `prompts.py` and
-`xsd.py`.
-
-## Example run
-
-Start vLLM, wait for `curl -s localhost:8000/v1/models` to answer, then bring up
-the loop:
-
-```bash
-export AGENT_MODEL=hosted_vllm/openai/gpt-oss-20b
-ros2 launch amiga_ros2_agents replanning.launch.py
-```
-
-In a second shell, watch the loop and feed it a mission:
-
-```bash
-source install/setup.bash
-ros2 topic echo /mission/candidate_xml &
-ros2 topic echo /mission/rejection &
-
-ros2 topic pub --once /mission/xml std_msgs/msg/String \
-  "{data: '$(cat amiga_ros2_behavior_tree/examples/sample_leafs.xml)'}"
-```
-
-The arbiter captures the mission's objective trees and asks the model how many of
-them may be skipped:
-
-```
-[arbiter] Captured original mission objectives: trees ['10', '60']
-[arbiter] Model viability budget: up to 2 tree(s) may be skipped
-```
-
-Now inject a failure. `bt_runner` publishes these itself when a leaf fails, but
-driving it by hand is how you exercise the loop without a robot:
-
-```bash
-ros2 topic pub --once /bt/status_change std_msgs/msg/String \
-  "{data: '{\"node\":\"Visit_Tree_60\",\"reason\":\"navigation failed\",\"timestamp_ms\":0}'}"
-```
-
-The planner reads its `/world_state` window, edits the XML and publishes a
-candidate; the arbiter accepts or rejects it:
-
-```
-[mission_planner]   Calling model (hosted_vllm/openai/gpt-oss-20b) — world_state=3 frames, logs=0 entries
-[mission_planner]   Published candidate XML to /mission/candidate_xml
-[arbiter] ACCEPTED candidate — published to /mission/xml
-```
-
-A rejection comes back on `/mission/rejection` with the reason and the planner
-retries; after too many failures the arbiter publishes `/mission/abort` and the
-planner stops replanning for the rest of the mission.
+Those set the defaults of `llm_server` (in `amiga_llm_bridge`), which every
+agent's model call goes through. The other knobs are in the core README.

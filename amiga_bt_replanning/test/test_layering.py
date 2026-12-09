@@ -152,3 +152,36 @@ def test_libraries_hold_no_ros(layer, dotted, path):
             names = [node.module]
         for name in names:
             assert not name.split(".")[0] == "rclpy", f"{dotted} imports {name}"
+
+
+#: Packages that belong to the task-shedding paper, not to the core. The core
+#: is meant to build and run with none of them on disk.
+PAPER_PACKAGES = {
+    "amiga_shedding_agents",
+    "amiga_shedding_interfaces",
+    "amiga_ros2_coordinator",
+    "amiga_ros2_comms",
+}
+
+
+def _top_level_imports(path: str):
+    tree = ast.parse(open(path).read())
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                yield alias.name.split(".")[0]
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            yield node.module.split(".")[0]
+
+
+@pytest.mark.parametrize("layer,dotted,path", ALL, ids=[m[1] for m in ALL])
+def test_core_imports_no_paper_package(layer, dotted, path):
+    """The paper builds on the core; the core never reaches back."""
+    found = PAPER_PACKAGES.intersection(_top_level_imports(path))
+    assert not found, f"{dotted} imports {sorted(found)}"
+
+
+def test_core_declares_no_paper_dependency():
+    manifest = open(os.path.join(os.path.dirname(HERE), "package.xml")).read()
+    found = [p for p in sorted(PAPER_PACKAGES) if f">{p}<" in manifest]
+    assert not found, f"package.xml depends on {found}"

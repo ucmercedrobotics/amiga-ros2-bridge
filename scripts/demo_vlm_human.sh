@@ -45,7 +45,7 @@
 #
 # Needs BOTH models. The reasoning model on AGENT_API_BASE decides; a separate
 # vision model on VLM_URL describes camera frames and decides nothing. See
-# amiga_ros2_agents/README.md.
+# amiga_shedding_agents/README.md.
 #
 # Usage:
 #   export AGENT_MODEL=hosted_vllm/openai/gpt-oss-120b
@@ -216,7 +216,7 @@ fi
 if [ -z "${AGENT_MODEL:-}" ] || [ -z "${AGENT_API_BASE:-}" ]; then
     echo "AGENT_MODEL / AGENT_API_BASE are not both set." >&2
     echo "That is the REASONING model -- it makes every decision." >&2
-    echo "See amiga_ros2_agents/README.md." >&2
+    echo "See amiga_shedding_agents/README.md." >&2
     exit 1
 fi
 

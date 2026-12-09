@@ -56,7 +56,7 @@ EXAMPLES_DIR="amiga_ros2_behavior_tree/examples"
 MISSION_BIN="${EXAMPLES_DIR}/sample_aisle2.bin"
 MISSION_AISLE=2
 
-FEED_SCRIPT="amiga_ros2_agents/scripts/scenarios/demo_opportunistic_tree_feed.py"
+FEED_SCRIPT="amiga_shedding_agents/scripts/scenarios/demo_opportunistic_tree_feed.py"
 
 # Must match sim_bringup.launch.py's robot_name_prefix; irrelevant here since
 # ROBOT_COUNT=1 means robot 1 is unnamespaced (see that file's module
@@ -100,7 +100,7 @@ fi
 if [ -z "${AGENT_MODEL:-}" ] || [ -z "${AGENT_API_BASE:-}" ]; then
     echo "AGENT_MODEL / AGENT_API_BASE are not both set." >&2
     echo "That is the REASONING model -- it makes every decision." >&2
-    echo "See amiga_ros2_agents/README.md." >&2
+    echo "See amiga_shedding_agents/README.md." >&2
     exit 1
 fi
 

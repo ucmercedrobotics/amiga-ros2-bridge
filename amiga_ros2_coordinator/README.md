@@ -73,8 +73,8 @@ default now.
 
 | point | answered by | in tests |
 | --- | --- | --- |
-| `interpret_anomaly(context)` | the **triage agent** in `amiga_ros2_agents` — an LLM over the BT fault, the `/rosout` window around it, the world state and the live peers | `ScriptedInterpreter` |
-| `interpret_note(context)` | the **note agent** in `amiga_ros2_agents` — reads a peer's sentence about work it is offering and says whether it changes our bid | `ScriptedNoteInterpreter`, `IgnoreNotes` |
+| `interpret_anomaly(context)` | the **triage agent** in `amiga_shedding_agents` — an LLM over the BT fault, the `/rosout` window around it, the world state and the live peers | `ScriptedInterpreter` |
+| `interpret_note(context)` | the **note agent** in `amiga_shedding_agents` — reads a peer's sentence about work it is offering and says whether it changes our bid | `ScriptedNoteInterpreter`, `IgnoreNotes` |
 | `replan_and_verify(delta)` | `VerifyingReplanner`, which hands the delta to the arbiter's `/mission/verify_replan` and runs it through the same gate a local replan gets — **not a reasoning point itself** | `AcceptEverything` |
 
 `interpret_anomaly` returns one of exactly three typed actions — `ReDelegate`,
@@ -128,7 +128,7 @@ populate.
 
 `coordinator_sim` (`nodes/sim_node.py`) is the second entry point, and wires
 the real thing: `GpsNav` for nav, `BehaviorTreeMission` (backed by
-`mission_bridge` in `amiga_ros2_agents`) for mission, both answering from
+`mission_bridge` in `amiga_shedding_agents`) for mission, both answering from
 cache and never blocking, since they're called under the same lock `tick` and
 `on_message` need. Not one line of `engine/coordinator.py` or
 `nodes/coordinator_node.py` knows which entry point it's running under — see

@@ -20,7 +20,7 @@ import json
 
 import pytest
 
-from amiga_ros2_agents.coordination import triage_node as tn
+from amiga_shedding_agents import triage_node as tn
 from amiga_ros2_comms.codec import Capability, Target, TargetKind, cap_mask
 
 
@@ -1208,7 +1208,7 @@ def _fault_now() -> str:
 
 
 def _request(**fields):
-    from amiga_interfaces.srv import InterpretAnomaly
+    from amiga_shedding_interfaces.srv import InterpretAnomaly
 
     request = InterpretAnomaly.Request()
     for name, value in fields.items():
@@ -1217,6 +1217,6 @@ def _request(**fields):
 
 
 def _response():
-    from amiga_interfaces.srv import InterpretAnomaly
+    from amiga_shedding_interfaces.srv import InterpretAnomaly
 
     return InterpretAnomaly.Response()

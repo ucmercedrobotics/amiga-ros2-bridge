@@ -1,7 +1,7 @@
 """Launch every agent in this package.
 
-    ros2 launch amiga_ros2_agents agents.launch.py
-    ros2 launch amiga_ros2_agents agents.launch.py launch_vlm:=true \\
+    ros2 launch amiga_shedding_agents agents.launch.py
+    ros2 launch amiga_shedding_agents agents.launch.py launch_vlm:=true \\
         vlm_url:=http://localhost:8001/v1/chat/completions
 
 This is the one the real machine runs; `robot_agents.launch.py` is the same set
@@ -17,7 +17,7 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
-PACKAGE = "amiga_ros2_agents"
+PACKAGE = "amiga_shedding_agents"
 
 # world_state first, so the planner's /world_state window has frames in it by the
 # time the first BT failure arrives.

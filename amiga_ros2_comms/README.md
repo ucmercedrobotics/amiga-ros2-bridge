@@ -157,7 +157,7 @@ bridges, one virtual serial pair, nothing mocked but the radio.
 The **coordinator** is built, in
 [`amiga_ros2_coordinator`](../amiga_ros2_coordinator): the contract-net state
 machine (announce, bid, grant, confirm) with both roles, and the two LLM
-invocation points now backed by real agents in `amiga_ros2_agents` by default
+invocation points now backed by real agents in `amiga_shedding_agents` by default
 (stubbable behind the same interfaces for tests and bench runs). It uses
 exactly what this package offers — `send_reliable` to hold task ownership
 consistent, `send_broadcast` for heartbeats, announcements and bids, and

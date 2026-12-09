@@ -99,7 +99,7 @@ def coordination_nodes(
         # coordinator's mission port never hears anything and this robot never
         # bids -- which is the deliberate safe default, not a failure.
         Node(
-            package="amiga_ros2_agents",
+            package="amiga_shedding_agents",
             executable="mission_bridge",
             name="mission_bridge",
             namespace=ns,
@@ -548,7 +548,7 @@ def launch_setup(context, *args, **kwargs):
         if launch_agents:
             actions.append(
                 _include(
-                    "amiga_ros2_agents",
+                    "amiga_shedding_agents",
                     "robot_agents.launch.py",
                     namespace=ns,
                     use_sim_time="true",
@@ -735,7 +735,7 @@ def generate_launch_description():
                 description="Start a full LLM agent stack per robot (world "
                 "state, arbiter, mission planner, triage). Off by default "
                 "because every one of them needs a model endpoint -- set "
-                "AGENT_MODEL/AGENT_API_BASE first, see amiga_ros2_agents. It "
+                "AGENT_MODEL/AGENT_API_BASE first, see amiga_shedding_agents. It "
                 "also switches the coordinators' use_triage_agent, so with this "
                 "false they fall back to the local stub interpreter rather than "
                 "waiting 45 s on a service nobody serves.",

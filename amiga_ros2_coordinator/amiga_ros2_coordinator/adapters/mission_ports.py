@@ -2,7 +2,7 @@
 """The MissionInterface, answered from the behaviour tree's own plan.
 
 The read half of the coordinator's mission port. ``mission_bridge_node`` in
-``amiga_ros2_agents`` watches ``/mission/xml`` and publishes a latched summary
+``amiga_shedding_agents`` watches ``/mission/xml`` and publishes a latched summary
 of it; this subscribes to that summary and answers the three questions the
 bidder needs. Neither side teaches the coordinator lxml, which is
 ``mission_tasks``' rule -- *the coordinator never parses XML* -- kept intact.

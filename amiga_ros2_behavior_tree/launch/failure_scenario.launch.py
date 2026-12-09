@@ -172,7 +172,7 @@ def generate_launch_description():
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
                     os.path.join(
-                        get_package_share_directory("amiga_ros2_agents"),
+                        get_package_share_directory("amiga_shedding_agents"),
                         "launch",
                         "agents.launch.py",
                     )

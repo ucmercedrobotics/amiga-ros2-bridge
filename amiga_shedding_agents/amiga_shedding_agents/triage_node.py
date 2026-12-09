@@ -70,7 +70,7 @@ from collections import deque
 from threading import Lock, Thread
 from typing import Dict, Optional
 
-from amiga_interfaces.srv import InterpretAnomaly
+from amiga_shedding_interfaces.srv import InterpretAnomaly
 from amiga_ros2_comms.codec import (
     CAPABILITY_BY_ELEMENT,
     PRIORITY_MAX,

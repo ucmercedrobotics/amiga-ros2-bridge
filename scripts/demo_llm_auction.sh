@@ -170,7 +170,7 @@ fi
 
 if [ -z "${AGENT_MODEL:-}" ]; then
     echo "AGENT_MODEL is not set." >&2
-    echo "export AGENT_MODEL=... and AGENT_API_BASE=... first (amiga_ros2_agents/README.md)" >&2
+    echo "export AGENT_MODEL=... and AGENT_API_BASE=... first (amiga_shedding_agents/README.md)" >&2
     echo "-- the whole point of this demo is watching a real model repair and auction a plan." >&2
     exit 1
 fi

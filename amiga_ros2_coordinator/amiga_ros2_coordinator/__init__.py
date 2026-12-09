@@ -30,7 +30,7 @@ bid.
 **The reasoning is injected.** Exactly two questions here need judgement --
 what to do about an anomaly, and whether the re-planned mission still verifies
 -- and both are ports (``reasoning.py``). In production the first is answered
-by the triage agent in ``amiga_ros2_agents``; the tests answer both with
+by the triage agent in ``amiga_shedding_agents``; the tests answer both with
 trivial stubs. Everything else is a decision procedure that can be predicted
 from its inputs, which is what makes the acceptance suite a meaningful claim
 about the whole layer.

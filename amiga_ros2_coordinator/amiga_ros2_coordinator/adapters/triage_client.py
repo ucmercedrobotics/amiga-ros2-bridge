@@ -87,7 +87,7 @@ class TriageClient:
         # Imported here rather than at module scope so that importing this
         # package does not require amiga_interfaces to have been built. The
         # engine and its tests do not need it; only a running node does.
-        from amiga_interfaces.srv import InterpretAnomaly
+        from amiga_shedding_interfaces.srv import InterpretAnomaly
 
         self._srv_type = InterpretAnomaly
         self._node = node

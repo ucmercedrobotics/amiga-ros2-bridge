@@ -96,7 +96,7 @@ from rclpy.node import Node  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
 
 from amiga_bt_replanning.runtime.status import STATUS_QOS  # noqa: E402
-from amiga_ros2_agents.coordination import taxonomy  # noqa: E402
+from amiga_shedding_agents import taxonomy  # noqa: E402
 
 import fleet_rig  # noqa: E402
 from registry import FLEET_SCENARIOS, git_sha  # noqa: E402
@@ -128,7 +128,7 @@ from amiga_ros2_coordinator.vocabulary.schema import (  # noqa: E402
 NO_MODEL_ARMS = ("deterministic", "taxonomy")
 
 PYBIN = sys.executable
-TRIAGE_CMD = [PYBIN, "-m", "amiga_ros2_agents.coordination.triage_node"]
+TRIAGE_CMD = [PYBIN, "-m", "amiga_shedding_agents.triage_node"]
 # triage's model calls go through llm_server, started per trial with the arm's
 # env so LOCAL_MODEL/LOCAL_API_BASE select the model as before.
 LLM_SERVER_CMD = [PYBIN, "-m", "amiga_llm_bridge.llm_server"]

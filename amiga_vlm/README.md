@@ -52,7 +52,7 @@ Usually you do not run it by hand: both agent launch files start one on
 `launch_vlm:=true`, wired to this robot's own camera and its own triage agent.
 
 ```bash
-ros2 launch amiga_ros2_agents agents.launch.py launch_vlm:=true       # real robot
+ros2 launch amiga_shedding_agents agents.launch.py launch_vlm:=true       # real robot
 make sim ROBOT_COUNT=3 AGENTS=true VLM=true                           # simulated fleet
 ```
 
@@ -71,7 +71,7 @@ make sim ROBOT_COUNT=3 AGENTS=true VLM=true                           # simulate
 
 ## Who calls it
 
-The **triage agent** in [`amiga_ros2_agents`](../amiga_ros2_agents), when
+The **triage agent** in [`amiga_shedding_agents`](../amiga_shedding_agents), when
 `use_vlm` is set. It calls once per behaviour-tree failure, at the moment the
 fault arrives, and both of its decisions reuse that one description rather than
 asking again.

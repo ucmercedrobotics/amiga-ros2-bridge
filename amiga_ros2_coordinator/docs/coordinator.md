@@ -8,7 +8,7 @@ at the same time.
 
 ```
 firmware -> serial bridge -> codec -> reliability -> coordinator -> triage agent
-            (lora/)          (codec/)  (reliability/)  (this)      (amiga_ros2_agents)
+            (lora/)          (codec/)  (reliability/)  (this)      (amiga_shedding_agents)
 ```
 
 Implemented in
@@ -280,8 +280,8 @@ both now have a real agent behind them.
 
 | point | answered by | in tests |
 | --- | --- | --- |
-| `interpret_anomaly(context) -> ActionSchema` | the **triage agent** (`amiga_ros2_agents/coordination/triage_node.py`) over the BT fault, the `/rosout` window around it, the world state and the live peer list | `ScriptedInterpreter` |
-| `interpret_note(context) -> BidRevision` | the **note agent** (`amiga_ros2_agents/coordination/note_node.py`) over a peer's sentence, the offer it annotates and what our own fitness already concluded | `ScriptedNoteInterpreter`, `IgnoreNotes` |
+| `interpret_anomaly(context) -> ActionSchema` | the **triage agent** (`amiga_shedding_agents/triage_node.py`) over the BT fault, the `/rosout` window around it, the world state and the live peer list | `ScriptedInterpreter` |
+| `interpret_note(context) -> BidRevision` | the **note agent** (`amiga_shedding_agents/note_node.py`) over a peer's sentence, the offer it annotates and what our own fitness already concluded | `ScriptedNoteInterpreter`, `IgnoreNotes` |
 
 `replan_and_verify(delta) -> ReplanResult` is a third port but not a reasoning
 point: `VerifyingReplanner` hands the delta to the arbiter, which applies the
@@ -389,7 +389,7 @@ Two consequences worth stating plainly:
   writers for one event is how a subtree gets grafted twice.
 
 `can_absorb` and `battery_percent` come from `mission_bridge` in
-`amiga_ros2_agents`, which watches `/mission/xml` and republishes a latched
+`amiga_shedding_agents`, which watches `/mission/xml` and republishes a latched
 summary. The coordinator still never parses XML.
 
 ## Reliability, consumed in-process

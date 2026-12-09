@@ -20,8 +20,8 @@ import sys
 PACKAGE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PACKAGE_ROOT)
 
-from amiga_ros2_agents.coordination import policy, taxonomy  # noqa: E402
-from amiga_ros2_agents.coordination.taxonomy import FaultClass  # noqa: E402
+from amiga_shedding_agents import policy, taxonomy  # noqa: E402
+from amiga_shedding_agents.taxonomy import FaultClass  # noqa: E402
 from amiga_ros2_comms.codec import Capability, ReasonCode, cap_mask  # noqa: E402
 
 

@@ -1,7 +1,7 @@
 """
 Usage (run inside the container with ROS2 sourced):
   # Terminal 1: ros2 run amiga_bt_replanning mission_planner
-  # Terminal 2: python3 amiga_ros2_agents/scripts/replanning/test_mission_planner.py
+  # Terminal 2: python3 amiga_bt_replanning/scripts/replanning/test_mission_planner.py
 
 Steps:
   1. Publishes a sample mission XML to /mission/xml

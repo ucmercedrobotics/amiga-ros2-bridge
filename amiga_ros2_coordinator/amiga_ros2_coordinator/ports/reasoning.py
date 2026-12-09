@@ -9,7 +9,7 @@ heuristics nobody can justify:
     interpret_anomaly(context) -> ActionSchema
         the mission node says it cannot do something. Re-delegate it? Take on
         different work? Give up? That is a judgement over unstructured context.
-        Answered in production by the triage agent in ``amiga_ros2_agents``,
+        Answered in production by the triage agent in ``amiga_shedding_agents``,
         which reads the behaviour-tree fault, the /rosout window around it and
         the world state, and returns one of the typed actions.
 

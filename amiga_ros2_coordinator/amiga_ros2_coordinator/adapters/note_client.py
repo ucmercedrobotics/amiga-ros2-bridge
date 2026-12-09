@@ -80,7 +80,7 @@ class NoteClient:
         # Imported here rather than at module scope for the same reason
         # triage_client does it: the engine and its tests must import without
         # amiga_interfaces having been built. Only a running node needs it.
-        from amiga_interfaces.srv import InterpretNote
+        from amiga_shedding_interfaces.srv import InterpretNote
 
         self._srv_type = InterpretNote
         self._node = node

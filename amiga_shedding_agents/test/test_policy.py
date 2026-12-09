@@ -36,7 +36,7 @@ sys.path.insert(0, PACKAGE_ROOT)
 
 from amiga_bt_replanning.mission import mission_tasks, ontology  # noqa: E402
 from amiga_bt_replanning.runtime import policy as core_policy  # noqa: E402
-from amiga_ros2_agents.coordination import policy  # noqa: E402
+from amiga_shedding_agents import policy  # noqa: E402
 from amiga_ros2_comms.codec import (  # noqa: E402
     Capability,
     ReasonCode,

@@ -15,7 +15,7 @@ import json
 
 import pytest
 
-from amiga_ros2_agents.coordination import note_node as nn
+from amiga_shedding_agents import note_node as nn
 from amiga_ros2_comms.codec import COST_MAX
 
 

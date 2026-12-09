@@ -11,6 +11,7 @@
   <depend>rcl_interfaces</depend>
   <depend>std_msgs</depend>
   <depend>amiga_interfaces</depend>
+  <depend>amiga_shedding_interfaces</depend>
   <depend>amiga_ros2_comms</depend>
 
   <test_depend>python3-pytest</test_depend>

@@ -200,11 +200,13 @@ See [gpt-mission-planner](https://github.com/ucmercedrobotics/gpt-mission-planne
 This can be used natively with our BT.CPP implementation.
 
 ### Fleet coordination and in-flight LLM replanning
-Once a mission is running, three in-tree packages take over from there:
-[`amiga_ros2_comms`](amiga_ros2_comms/README.md) (LoRa transport, a coordination
-message codec, and a reliability layer for a multi-robot radio link),
-[`amiga_ros2_agents`](amiga_ros2_agents/README.md) (LLM agents that repair a
-plan in flight, gate it against the mission schema and ontology, and decide
+Once a mission is running, these in-tree packages take over from there:
+[`amiga_bt_replanning`](amiga_bt_replanning/README.md) (LLM agents that repair
+a plan in flight and gate it against the mission schema and ontology),
+[`amiga_lora`](amiga_lora/README.md) (the LoRa transport),
+[`amiga_ros2_comms`](amiga_ros2_comms/README.md) (a coordination message codec
+and a reliability layer for a multi-robot radio link),
+[`amiga_shedding_agents`](amiga_shedding_agents/README.md) (agents that decide
 what to do with work a robot cannot finish), and
 [`amiga_ros2_coordinator`](amiga_ros2_coordinator/README.md) (the contract-net
 auction that lets a fleet shed and absorb tasks). See

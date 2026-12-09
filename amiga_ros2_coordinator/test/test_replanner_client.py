@@ -1,7 +1,7 @@
 """The coordinator's half of the verification seam.
 
 Two things are being pinned, and neither is "does the arbiter's gate work" --
-that is ``amiga_ros2_agents/test/test_arbiter_replan.py``'s job.
+that is ``amiga_shedding_agents/test/test_arbiter_replan.py``'s job.
 
 First, that verification never blocks the coordinator. ``replan_and_verify`` is
 called from inside the lock ``tick`` and ``on_message`` need, and it is a ROS

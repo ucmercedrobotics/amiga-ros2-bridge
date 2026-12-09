@@ -213,7 +213,7 @@ LORA_SF ?= 7
 COORDINATION ?= true
 # AGENTS=true adds a full LLM stack per robot (world state, arbiter, mission
 # planner, triage, note). Needs AGENT_MODEL/AGENT_API_BASE set -- see
-# amiga_ros2_agents/README.md. It also switches the coordinators over to asking
+# amiga_shedding_agents/README.md. It also switches the coordinators over to asking
 # those agents instead of their local stubs.
 AGENTS ?= false
 # VLM=true gives each robot a vlm_server, so its triage agent can ask what the
@@ -247,7 +247,7 @@ sim:
 # Nothing is hand-injected on a topic or service; see scripts/demo_llm_auction.sh
 # for the full explanation, the tmux layout, and why the fault has to be a
 # camera rather than a missing tree.
-# Needs AGENT_MODEL / AGENT_API_BASE set first (amiga_ros2_agents/README.md).
+# Needs AGENT_MODEL / AGENT_API_BASE set first (amiga_shedding_agents/README.md).
 llm-demo:
 	./scripts/demo_llm_auction.sh
 
