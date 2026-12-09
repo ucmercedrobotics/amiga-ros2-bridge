@@ -51,6 +51,16 @@ cd amiga-ros2-nav
 vcs import < nav.repos
 cd ..
 ```
+Then import whichever optional repos you need into `external/`:
+```bash
+make deps-arm     # the Kinova arm (ros2-kortex-control)
+make deps-sim     # the Gazebo simulation (amiga-ros2-sim)
+make deps-paper   # fleet task shedding and its experiments (amiga-task-shedding)
+make deps-all     # all three
+```
+Without the arm, the behaviour tree builds without `SampleLeaf`, `HarvestFruit`
+and `MoveArmToPosition`.
+
 Note, this bridge works even if you're not using Nav2! We've added support for Nav2 assuming you are using a UBlox module.
 We use a UBlox RTK Zed-F9P module to get RTK corrections from a base station instead of using NTRIP over IP as is provided from FarmNG on the Amiga.
 
@@ -163,7 +173,8 @@ You can connect your own contoller via `bluetoothctl`.
 ## Current Support
 
 ### Kinova Kortex
-If you're using the Kinova as an attachment to your Amiga, see https://github.com/ucmercedrobotics/ros2-kortex-control.
+If you're using the Kinova as an attachment to your Amiga, `make deps-arm` imports
+https://github.com/ucmercedrobotics/ros2-kortex-control into `external/`; see its README.
 
 ### Luxonis Oak-D
 Using the onboard Oak-D cameras or your own, you can configure them to stream using ROS2 drivers.

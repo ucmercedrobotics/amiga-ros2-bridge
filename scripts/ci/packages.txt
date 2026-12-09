@@ -9,7 +9,6 @@
 # below import them at test time.
 amiga_interfaces
 amiga-ros2-nav/amiga_navigation_interfaces
-ros2-kortex-control/kortex_interfaces
 amiga_vlm/amiga_vlm_interfaces
 amiga_llm/amiga_llm_interfaces
 
@@ -31,7 +30,8 @@ amiga_llm/amiga_llm_bridge
 #
 #   amiga_ros2_description     pulls rviz2 and the whole Qt stack.
 #   amiga-ros2-nav/*           pulls navigation2 and nav2_bringup.
-#   ros2-kortex-control/*      pulls moveit_ros_planning_interface.
+#   the arm (arm.repos)        pulls moveit_ros_planning_interface; CI tests
+#                              the tree without it.
 #
 # Adding any of them is a one-line change here, but check the runner's disk
 # (~14 GB free) before you do.

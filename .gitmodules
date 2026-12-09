@@ -4,6 +4,3 @@
 [submodule "amiga_ros2_behavior_tree/schemas"]
 	path = amiga_ros2_behavior_tree/schemas
 	url = https://github.com/ucmercedrobotics/gpt-mission-planner-schemas.git
-[submodule "ros2-kortex-control"]
-	path = ros2-kortex-control
-	url = https://github.com/ucmercedrobotics/ros2-kortex-control.git

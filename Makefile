@@ -107,19 +107,30 @@ bash: udev
 	-e VLM_URL=${VLM_URL} \
 	${IMAGE}:${IMAGE_TAG} bash
 
+# System dependencies of everything in the workspace, external/ included, so
+# run it again after any deps-* below.
 deps:
 	rosdep install --from-paths . --ignore-src -r -y
 
-# The task-shedding stack and its experiments, from their own repo, into
-# external/ (ignored here). Build it with the rest of the workspace.
-deps-paper:
+# Optional repos, each imported into external/ (ignored here) and built with
+# the rest of the workspace. Re-running one updates its checkout.
+#   deps-arm    the Kinova arm (ros2-kortex-control)
+#   deps-sim    the Gazebo simulation (amiga-ros2-sim); its arm needs deps-arm
+#   deps-paper  the task-shedding stack and experiments (amiga-task-shedding);
+#               its fleet simulation needs deps-sim
+deps-arm:
 	mkdir -p external
-	vcs import external < paper.repos
+	vcs import --recursive external < arm.repos
 
-# The Gazebo simulation, from its own repo, into external/.
 deps-sim:
 	mkdir -p external
-	vcs import external < sim.repos
+	vcs import --recursive external < sim.repos
+
+deps-paper:
+	mkdir -p external
+	vcs import --recursive external < paper.repos
+
+deps-all: deps-arm deps-sim deps-paper
 
 clean:
 	rm -rf build/ install/ log/

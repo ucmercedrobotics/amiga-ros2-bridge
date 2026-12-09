@@ -17,6 +17,8 @@
   <depend>tf2</depend>
   <depend>tf2_geometry_msgs</depend>
   <depend>amiga_navigation_interfaces</depend>
+  <!-- Optional (arm.repos): CMake builds without the arm nodes when it is
+       absent. Declared so colcon builds it first when it is present. -->
   <depend>kortex_interfaces</depend>
   <depend>amiga_interfaces</depend>
   <depend>ament_index_cpp</depend>

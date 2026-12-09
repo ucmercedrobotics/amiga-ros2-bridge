@@ -31,7 +31,10 @@ UNDERLAY_WS="${UNDERLAY_WS:-/opt/underlay_ws}"
 # Dependency keys rosdep must not try to resolve, because something other than
 # apt provides them: behaviortree_ros2 comes from the underlay built by
 # build_underlay.sh, and has no humble debian to fall back on.
-SKIP_KEYS="behaviortree_ros2"
+# kortex_interfaces comes from the arm repo (arm.repos), which CI does not
+# import: the behaviour tree declares it so colcon builds it first when it is
+# there, and builds without the arm nodes when it is not.
+SKIP_KEYS="behaviortree_ros2 kortex_interfaces"
 
 # Strip comments and blank lines; what's left is one package path per line.
 mapfile -t PACKAGE_PATHS < <(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$PACKAGE_LIST")

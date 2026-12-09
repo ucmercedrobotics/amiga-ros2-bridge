@@ -37,8 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # amiga_interfaces' consumers and the interface packages under
-          # ros2-kortex-control / amiga-ros2-nav live in submodules.
+          # The nav interfaces and the mission schemas live in submodules.
           submodules: recursive
 
       # BehaviorTree.ROS2 has no humble debian and has to be built from source.
