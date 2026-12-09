@@ -15,8 +15,8 @@ import serial
 
 from amiga_interfaces.msg import LoRaFrame
 
-from amiga_ros2_comms.lora.framing import DELIMITER, cobs_encode, crc8, encode_frame
-from amiga_ros2_comms.ring_queue import DROP_NEWEST, DROP_OLDEST
+from amiga_lora.framing import DELIMITER, cobs_encode, crc8, encode_frame
+from amiga_lora.ring_queue import DROP_NEWEST, DROP_OLDEST
 from ros_harness import Collector, Harness, make_bridge, wait_until
 
 

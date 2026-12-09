@@ -1,6 +1,6 @@
 """Bring up a virtual LoRa medium, optionally with a bridge per robot.
 
-    ros2 launch amiga_ros2_comms lora_sim.launch.py robots:=robot1,robot2,robot3
+    ros2 launch amiga_lora lora_sim.launch.py robots:=robot1,robot2,robot3
 
 With bridges:=true (the default) each robot gets a lora_bridge in its own
 namespace, so a fleet talks over /<robot>/lora/tx and /<robot>/lora/rx exactly
@@ -58,7 +58,7 @@ def _spawn(context, *args, **kwargs):
 
     nodes = [
         Node(
-            package="amiga_ros2_comms",
+            package="amiga_lora",
             executable="lora_sim",
             name="lora_sim",
             output="screen",
@@ -76,7 +76,7 @@ def _spawn(context, *args, **kwargs):
     if want_bridges:
         nodes += [
             Node(
-                package="amiga_ros2_comms",
+                package="amiga_lora",
                 executable="lora_bridge",
                 name="lora_bridge",
                 namespace=robot,

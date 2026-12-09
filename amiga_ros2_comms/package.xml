@@ -3,13 +3,15 @@
 <package format="3">
   <name>amiga_ros2_comms</name>
   <version>0.0.0</version>
-  <description>Robot-to-robot comms for the Amiga: LoRa serial bridge, coordination codec, and reliable delivery</description>
+  <description>Robot-to-robot coordination messaging for the Amiga: the coordination codec and reliable delivery, over amiga_lora</description>
   <maintainer email="appuser@todo.todo">appuser</maintainer>
   <license>Apache-2.0</license>
 
   <depend>rclpy</depend>
   <depend>rcl_interfaces</depend>
   <depend>amiga_interfaces</depend>
+  <!-- The transport: airtime model and serial bridge (tests drive the bridge). -->
+  <depend>amiga_lora</depend>
   <depend>python3-serial</depend>
 
   <test_depend>python3-pytest</test_depend>

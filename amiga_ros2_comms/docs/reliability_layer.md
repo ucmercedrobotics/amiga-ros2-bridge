@@ -153,7 +153,7 @@ below that and retransmits go out while the first ACK is still being
 transmitted, congesting a half-duplex channel faster than ACKs can clear it.
 
 Computed from the existing airtime model
-([`lora/airtime.py`](../amiga_ros2_comms/lora/airtime.py)), for a 13-byte
+([`amiga_lora/airtime.py`](../../amiga_lora/amiga_lora/airtime.py)), for a 13-byte
 message and its 7-byte ACK:
 
 | | SF7 | SF8 | SF9 | SF10 | SF11 | SF12 |

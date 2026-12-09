@@ -17,8 +17,9 @@ amiga_llm/amiga_llm_interfaces
 # behaviortree_ros2, is built from source by build_underlay.sh.
 amiga_ros2_behavior_tree
 
-# Pure-Python nodes. Their unit tests fake the hardware (amiga_ros2_comms
+# Pure-Python nodes. Their unit tests fake the hardware (amiga_lora
 # talks to a virtual serial pair), so nothing here needs a device.
+amiga_lora
 amiga_ros2_comms
 amiga_ros2_coordinator
 amiga_ros2_bridge

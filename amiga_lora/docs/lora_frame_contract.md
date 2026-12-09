@@ -226,7 +226,7 @@ broken it.
    | SF11 / BW125 | 0 B — even an empty frame is 578 ms | 4018 ms |
    | SF12 / BW125 | 0 B — even an empty frame is 991 ms | 7217 ms |
 
-   These come from `amiga_ros2_comms.lora.airtime`, which implements Semtech's
+   These come from `amiga_lora.airtime`, which implements Semtech's
    time-on-air formula; `max_payload_for_dwell(radio)` recomputes the middle
    column for any configuration. Note the last two rows: at SF11 or SF12 on a
    125 kHz channel there is *no* legal single-transmission payload in this band,

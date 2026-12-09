@@ -125,7 +125,7 @@ def _make_bridge_and_reliability(args):
     # Imported here, not at module scope, so `plot` needs no ROS workspace.
     from rclpy.parameter import Parameter
 
-    from amiga_ros2_comms.lora.bridge_node import LoRaBridge
+    from amiga_lora.bridge_node import LoRaBridge
     from amiga_ros2_comms.reliability.node import ReliabilityNode
 
     bridge = LoRaBridge(
@@ -461,7 +461,7 @@ def _add_common_args(p: argparse.ArgumentParser) -> None:
         help=(
             "Whether the attached firmware prepends a 3-byte rssi/snr header "
             "to every inbound frame -- see "
-            "amiga_ros2_comms/docs/lora_frame_contract.md ('mandatory'). Real "
+            "amiga_lora/docs/lora_frame_contract.md ('mandatory'). Real "
             "firmware sends one; a bare pty loopback with no firmware needs "
             "'none'."
         ),

@@ -74,7 +74,7 @@ def coordination_nodes(
     """
     return [
         Node(
-            package="amiga_ros2_comms",
+            package="amiga_lora",
             executable="lora_bridge",
             name="lora_bridge",
             namespace=ns,
@@ -286,7 +286,7 @@ def launch_setup(context, *args, **kwargs):
     if launch_coordination and not lora_hardware:
         actions.append(
             _include(
-                "amiga_ros2_comms",
+                "amiga_lora",
                 "lora_sim.launch.py",
                 robots=",".join(f"{name_prefix}{i}" for i in range(1, robot_count + 1)),
                 symlink_dir=symlink_dir,

@@ -3,7 +3,7 @@
 
 import pytest
 
-from amiga_ros2_comms.lora.airtime import (
+from amiga_lora.airtime import (
     DWELL_LIMIT_SEC,
     RadioConfig,
     airtime_sec,

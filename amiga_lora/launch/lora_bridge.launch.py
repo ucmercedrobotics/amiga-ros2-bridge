@@ -28,7 +28,7 @@ def generate_launch_description():
         args
         + [
             Node(
-                package="amiga_ros2_comms",
+                package="amiga_lora",
                 executable="lora_bridge",
                 name="lora_bridge",
                 output="screen",

@@ -13,9 +13,9 @@ import time
 import pytest
 import serial
 
-from amiga_ros2_comms.lora.airtime import RadioConfig, airtime_sec
-from amiga_ros2_comms.lora.framing import FrameParser, encode_frame
-from amiga_ros2_comms.lora.virtual_medium import VirtualLoRaMedium
+from amiga_lora.airtime import RadioConfig, airtime_sec
+from amiga_lora.framing import FrameParser, encode_frame
+from amiga_lora.virtual_medium import VirtualLoRaMedium
 
 # Real 125 kHz timings, so airtime is hundreds of milliseconds: long enough to
 # measure, short enough to keep the suite quick.

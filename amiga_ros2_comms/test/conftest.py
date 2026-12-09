@@ -24,7 +24,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from amiga_ros2_comms.lora.virtual_medium import open_raw_pty  # noqa: E402
+from amiga_lora.virtual_medium import open_raw_pty  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)

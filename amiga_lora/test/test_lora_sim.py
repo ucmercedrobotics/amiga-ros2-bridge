@@ -11,9 +11,9 @@ import time
 import pytest
 from rclpy.parameter import Parameter
 
-from amiga_ros2_comms.lora.airtime import RadioConfig
-from amiga_ros2_comms.lora.sim_node import LoRaSim
-from amiga_ros2_comms.lora.virtual_medium import VirtualLoRaMedium
+from amiga_lora.airtime import RadioConfig
+from amiga_lora.sim_node import LoRaSim
+from amiga_lora.virtual_medium import VirtualLoRaMedium
 from ros_harness import Collector, Harness, make_bridge, wait_until
 
 # Faster than the 125 kHz default so the ROS round trip dominates rather than

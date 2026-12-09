@@ -89,11 +89,11 @@ a frame this side cannot parse means the host framing disagrees with
 
 ## Sizing traffic
 
-`amiga_ros2_comms.lora.airtime` will tell you what a configuration can carry
+`amiga_lora.airtime` will tell you what a configuration can carry
 before you design against it:
 
 ```python
->>> from amiga_ros2_comms.lora.airtime import RadioConfig, airtime_sec, max_payload_for_dwell
+>>> from amiga_lora.airtime import RadioConfig, airtime_sec, max_payload_for_dwell
 >>> airtime_sec(200, RadioConfig(spreading_factor=7))
 0.31770...
 >>> max_payload_for_dwell(RadioConfig(spreading_factor=10))

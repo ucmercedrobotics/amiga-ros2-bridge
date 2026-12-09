@@ -36,7 +36,7 @@ a message that does not fit in one packet, it belongs above.
 
 **Big-endian (network order), everywhere.** Note this deliberately differs from
 the little-endian link-stats header in
-[lora_frame_contract.md](lora_frame_contract.md): that header's layout is
+[lora_frame_contract.md](../../amiga_lora/docs/lora_frame_contract.md): that header's layout is
 dictated by modem firmware, while this vocabulary is ours to define, and network
 order is the portable default for a protocol other implementations have to read.
 
@@ -400,7 +400,7 @@ built message is 19 bytes, so there is a great deal of headroom; the tight
 default is the design rule that keeps the vocabulary single-packet even at a
 high spreading factor, where the legal payload collapses to 24 bytes (SF10) or
 lower — see the dwell-time table in
-[lora_frame_contract.md](lora_frame_contract.md).
+[lora_frame_contract.md](../../amiga_lora/docs/lora_frame_contract.md).
 
 The bridge's own `max_payload_bytes` (200 by default) is the *transport*
 ceiling. This one is a *design* ceiling and is meant to stay much smaller.

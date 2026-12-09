@@ -6,7 +6,7 @@ carries frames between them over a simulated air channel; each robot then runs
 its ordinary lora_bridge pointed at its own device. No bridge parameter changes
 and no code changes: as far as the bridge is concerned it has a radio.
 
-    ros2 launch amiga_ros2_comms lora_sim.launch.py robots:=robot1,robot2,robot3
+    ros2 launch amiga_lora lora_sim.launch.py robots:=robot1,robot2,robot3
 
 This node is the sim harness, not part of the robot stack. Nothing on a real
 robot should ever launch it, and nothing else should depend on it existing.

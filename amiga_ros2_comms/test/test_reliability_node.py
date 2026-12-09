@@ -40,7 +40,7 @@ from amiga_ros2_comms.codec import (  # noqa: E402
     encode,
     target_fields,
 )
-from amiga_ros2_comms.lora.airtime import RadioConfig  # noqa: E402
+from amiga_lora.airtime import RadioConfig  # noqa: E402
 from amiga_ros2_comms.reliability import Outcome, ReliabilityParams  # noqa: E402
 from amiga_ros2_comms.reliability.node import (  # noqa: E402
     TIMEOUT_SAFETY_FACTOR,

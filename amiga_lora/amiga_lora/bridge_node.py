@@ -41,13 +41,13 @@ from rclpy.node import Node
 
 from amiga_interfaces.msg import LoRaFrame
 
-from ..ring_queue import (
+from .ring_queue import (
     DROP_OLDEST,
     POLICIES,
     BoundedPriorityRingQueue,
     BoundedRingQueue,
 )
-from ..serial_link import SerialLink
+from .serial_link import SerialLink
 from .framing import (
     LINK_STATS_BYTES,
     MAX_BODY_BYTES,

@@ -29,8 +29,6 @@ setup(
     tests_require=["pytest"],
     entry_points={
         "console_scripts": [
-            "lora_bridge = amiga_ros2_comms.lora.bridge_node:main",
-            "lora_sim = amiga_ros2_comms.lora.sim_node:main",
             "lora_reliability = amiga_ros2_comms.reliability.node:main",
         ],
     },

@@ -9,7 +9,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from amiga_ros2_comms.lora.framing import (  # noqa: E402
+from amiga_lora.framing import (  # noqa: E402
     DELIMITER,
     MAX_BODY_BYTES,
     FrameError,

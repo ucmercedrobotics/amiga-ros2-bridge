@@ -19,7 +19,7 @@ from amiga_interfaces.msg import LoRaFrame
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from amiga_ros2_comms.lora.bridge_node import LoRaBridge  # noqa: E402
+from amiga_lora.bridge_node import LoRaBridge  # noqa: E402
 
 
 class Harness:

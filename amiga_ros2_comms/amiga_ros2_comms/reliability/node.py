@@ -49,7 +49,7 @@ from ..codec import (
     Ack,
     Message,
 )
-from ..lora.airtime import RadioConfig, airtime_sec
+from amiga_lora.airtime import RadioConfig, airtime_sec
 from .notes import CompletedNote
 from .session import ReliabilityParams, ReliabilitySession
 

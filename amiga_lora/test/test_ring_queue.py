@@ -10,7 +10,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from amiga_ros2_comms.ring_queue import (  # noqa: E402
+from amiga_lora.ring_queue import (  # noqa: E402
     DROP_NEWEST,
     DROP_OLDEST,
     BoundedPriorityRingQueue,

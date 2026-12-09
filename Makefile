@@ -133,10 +133,10 @@ foxglove:
 	ros2 launch foxglove_bridge foxglove_bridge_launch.xml port:=8766
 
 lora:
-	ros2 launch amiga_ros2_comms lora_bridge.launch.py serial_port:=${LORA_PORT}
+	ros2 launch amiga_lora lora_bridge.launch.py serial_port:=${LORA_PORT}
 
 lora-sim:
-	ros2 launch amiga_ros2_comms lora_sim.launch.py robots:=${LORA_ROBOTS}
+	ros2 launch amiga_lora lora_sim.launch.py robots:=${LORA_ROBOTS}
 
 coordinator:
 	ros2 launch amiga_ros2_coordinator coordinator.launch.py \
