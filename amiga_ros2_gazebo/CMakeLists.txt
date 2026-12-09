@@ -9,6 +9,7 @@ install(DIRECTORY
   meshes
   config
   launch
+  urdf
   DESTINATION share/${PROJECT_NAME}
 )
 

@@ -221,7 +221,7 @@ def launch_setup(context, *args, **kwargs):
 
     actions.append(
         Node(
-            package="amiga_ros2_behavior_tree",
+            package="amiga_ros2_sim_mocks",
             executable="sim_segment_leaves_server",
             name="segment_leaves_sim",
             namespace=ns,
@@ -243,7 +243,7 @@ def launch_setup(context, *args, **kwargs):
     # not this launch's -- see barren_trees, resolved from the world file.
     actions.append(
         Node(
-            package="amiga_ros2_behavior_tree",
+            package="amiga_ros2_sim_mocks",
             executable="sim_harvest_fruit_server",
             name="harvest_fruit_sim",
             namespace=ns,

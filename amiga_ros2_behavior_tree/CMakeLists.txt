@@ -181,40 +181,19 @@ install(TARGETS orchard_management_node
 install(TARGETS tcp_demux_node
   DESTINATION lib/${PROJECT_NAME})
 
-# Arm mocks: stand-ins for the kortex segmentation and harvest servers.
+# Arm mock: a stand-in for the kortex segmentation server. The Gazebo arm
+# mocks, which need a simulated arm to move, are in amiga_ros2_sim_mocks.
 if(AMIGA_WITH_ARM)
   add_executable(dummy_segment_leaves_server src/mocks/dummy_segment_leaves_server.cpp)
-  add_executable(sim_segment_leaves_server src/mocks/sim_segment_leaves_server.cpp)
-  add_executable(sim_harvest_fruit_server src/mocks/sim_harvest_fruit_server.cpp)
   ament_target_dependencies(dummy_segment_leaves_server
     rclcpp
     rclcpp_action
     kortex_interfaces
   )
-
-  ament_target_dependencies(sim_segment_leaves_server
-    rclcpp
-    rclcpp_action
-    kortex_interfaces
-    trajectory_msgs
-  )
-
-  ament_target_dependencies(sim_harvest_fruit_server
-    rclcpp
-    rclcpp_action
-    kortex_interfaces
-    nav_msgs
-    sensor_msgs
-    std_msgs
-    trajectory_msgs
-  )
-  target_link_libraries(sim_harvest_fruit_server nlohmann_json::nlohmann_json)
-  foreach(arm_mock dummy_segment_leaves_server sim_segment_leaves_server sim_harvest_fruit_server)
-    target_include_directories(${arm_mock} PUBLIC
-      $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-      $<INSTALL_INTERFACE:include>)
-  endforeach()
-  install(TARGETS dummy_segment_leaves_server sim_segment_leaves_server sim_harvest_fruit_server
+  target_include_directories(dummy_segment_leaves_server PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include>)
+  install(TARGETS dummy_segment_leaves_server
     DESTINATION lib/${PROJECT_NAME})
 endif()
 
@@ -260,4 +239,7 @@ if(BUILD_TESTING)
   target_link_libraries(test_planner_client nlohmann_json::nlohmann_json)
 endif()
 
+# The headers, for mocks built outside this package that must fail the way
+# these do (mocks/failure_modes.hpp).
+ament_export_include_directories(include)
 ament_package()

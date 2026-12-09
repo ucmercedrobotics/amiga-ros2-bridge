@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>amiga_ros2_sim_mocks</name>
+  <version>0.0.0</version>
+  <description>Gazebo stand-ins for the arm's leaf segmentation and fruit harvest servers</description>
+  <maintainer email="appuser@todo.todo">appuser</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <depend>rclcpp_action</depend>
+  <depend>kortex_interfaces</depend>
+  <depend>amiga_ros2_behavior_tree</depend>
+  <depend>nlohmann-json-dev</depend>
+  <depend>nav_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>trajectory_msgs</depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

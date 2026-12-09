@@ -32,6 +32,7 @@
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>amiga_ros2_description</exec_depend>
   <exec_depend>kortex_description</exec_depend>
+  <exec_depend>amiga_ros2_sim_mocks</exec_depend>
   <exec_depend>robotiq_description</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
 

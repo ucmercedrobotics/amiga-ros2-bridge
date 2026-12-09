@@ -155,7 +155,6 @@ def robot_bridge_args(ns: str) -> list:
 
 def launch_setup(context, *args, **kwargs):
     pkg_gazebo = get_package_share_directory("amiga_ros2_gazebo")
-    pkg_descr = get_package_share_directory("amiga_ros2_description")
 
     world_path = LaunchConfiguration("world").perform(context)
     headless = LaunchConfiguration("headless").perform(context).lower() == "true"
@@ -223,7 +222,7 @@ def launch_setup(context, *args, **kwargs):
     # header of amiga_kinova_sim.urdf.xacro), only for ign_ros2_control's
     # joint lookup, so identical joint names in both robots' isolated
     # controller_manager namespaces do not collide.
-    xacro_path = os.path.join(pkg_descr, "urdf", "sim", "amiga_kinova_sim.urdf.xacro")
+    xacro_path = os.path.join(pkg_gazebo, "urdf", "amiga_kinova_sim.urdf.xacro")
     result = subprocess.run(
         ["xacro", xacro_path, "sim_ignition:=true"], capture_output=True, text=True
     )

@@ -25,8 +25,8 @@
 // every robot, so the task should be dropped, while fruit that this robot
 // could not reach is worth offering to one that can. Separating them is the
 // camera's job, and a server that announced the reason would be handing the
-// agents a conclusion they are supposed to draw. The same rule the rest of
-// mocks/ follows: see failure_modes.hpp.
+// agents a conclusion they are supposed to draw. The same rule the behaviour
+// tree's mocks follow: see its mocks/failure_modes.hpp.
 
 #include <algorithm>
 #include <array>
