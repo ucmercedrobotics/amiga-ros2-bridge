@@ -120,7 +120,8 @@ deps:
 	rosdep install --from-paths . --ignore-src -r -y
 
 # Optional repos, each imported into external/ (ignored here) and built with
-# the rest of the workspace. Re-running one updates its checkout.
+# the rest of the workspace. Re-running one pulls its checkout up to date
+# (vcs import alone checks out the branch but does not fast-forward it).
 #   deps-arm    the Kinova arm (ros2-kortex-control)
 #   deps-sim    the Gazebo simulation (amiga-ros2-sim); its arm needs deps-arm
 #   deps-coordination
@@ -129,14 +130,17 @@ deps:
 deps-arm:
 	mkdir -p external
 	vcs import --recursive external < arm.repos
+	git -C external/ros2-kortex-control pull --ff-only --recurse-submodules
 
 deps-sim:
 	mkdir -p external
 	vcs import --recursive external < sim.repos
+	git -C external/amiga-ros2-sim pull --ff-only --recurse-submodules
 
 deps-coordination:
 	mkdir -p external
 	vcs import --recursive external < coordination.repos
+	git -C external/amiga-ros2-coordination pull --ff-only --recurse-submodules
 
 deps-all: deps-arm deps-sim deps-coordination
 
