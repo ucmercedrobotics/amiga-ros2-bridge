@@ -12,7 +12,7 @@
 #   SKIP_UNDERLAY=1 don't build BehaviorTree.ROS2; it is already on the path
 #   UNDERLAY_WS     where that underlay lives (default /opt/underlay_ws)
 #   PACKAGE_LIST    override the package list (default scripts/ci/packages.txt);
-#                   the sim and paper repos point this at their own list
+#                   the sim and coordination repos point this at their own list
 #   EXTRA_SKIP_KEYS more rosdep keys to skip, space-separated
 #   LINTERS         exclude (default) | only | include -- see below
 #   BUILD_BASE      colcon build dir (default build)

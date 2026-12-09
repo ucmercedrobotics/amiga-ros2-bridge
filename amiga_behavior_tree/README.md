@@ -141,4 +141,4 @@ ros2 run amiga_behavior_tree orchard_management_node --ros-args -p json_topic:=/
 `bt.launch.py` is one robot's mission layer. The full
 replanning/coordination/auction stack across a simulated fleet, with a real
 LLM behind both reasoning points, is in
-[amiga-task-shedding](https://github.com/ucmercedrobotics/amiga-task-shedding) (`make llm-demo` there).
+[amiga-ros2-coordination](https://github.com/ucmercedrobotics/amiga-ros2-coordination) (`make llm-demo` there).

@@ -60,7 +60,7 @@ of the mission).
 
 With `use_fault_route:=true` the planner first waits up to `ROUTE_TIMEOUT_SEC`
 for a routing verdict on `/mission/fault_route` and opens a session only for
-`repair`. Something else must publish that verdict: the task-shedding triage
+`repair`. Something else must publish that verdict: the coordination stack's triage
 agent does. The parameter is off by default, because without such an agent
 every fault would wait out the timeout.
 

@@ -6,7 +6,7 @@ an action happens (``Target``), why a task failed (``ReasonCode``), and the
 ranges of task ids and priorities. Pure data: no ROS, no I/O, no imports from
 the rest of this package, so any layer may import it.
 
-These names were defined in the task-shedding coordination codec, which still
+These names were defined in the coordination codec, which still
 re-exports them unchanged. Their integer values are a wire contract for that
 codec: append new members, never renumber.
 """

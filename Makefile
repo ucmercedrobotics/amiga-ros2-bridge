@@ -74,7 +74,8 @@ shell:
 	docker exec -it $${CONTAINER_PS} bash
 
 # The package.xml of every package the image's rosdep should cover: the core,
-# and the sim and paper repos when deps-sim / deps-paper have imported them.
+# and the sim and coordination repos when deps-sim / deps-coordination have
+# imported them.
 # The arm's dependencies are already in the base image. Rebuilt from scratch
 # so a package that has moved or gone leaves nothing behind.
 manifest:
@@ -122,8 +123,9 @@ deps:
 # the rest of the workspace. Re-running one updates its checkout.
 #   deps-arm    the Kinova arm (ros2-kortex-control)
 #   deps-sim    the Gazebo simulation (amiga-ros2-sim); its arm needs deps-arm
-#   deps-paper  the task-shedding stack and experiments (amiga-task-shedding);
-#               its fleet simulation needs deps-sim
+#   deps-coordination
+#               fleet coordination and the task-shedding experiments
+#               (amiga-ros2-coordination); its fleet simulation needs deps-sim
 deps-arm:
 	mkdir -p external
 	vcs import --recursive external < arm.repos
@@ -132,11 +134,11 @@ deps-sim:
 	mkdir -p external
 	vcs import --recursive external < sim.repos
 
-deps-paper:
+deps-coordination:
 	mkdir -p external
-	vcs import --recursive external < paper.repos
+	vcs import --recursive external < coordination.repos
 
-deps-all: deps-arm deps-sim deps-paper
+deps-all: deps-arm deps-sim deps-coordination
 
 clean:
 	rm -rf build/ install/ log/

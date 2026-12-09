@@ -1,15 +1,15 @@
 """
 policy.py
 
-Seams 1-3 below (routing, anomaly interpretation, note interpretation) are the
-task-shedding coordination's and live with its agents; this module keeps
+Seams 1-3 below (routing, anomaly interpretation, note interpretation) belong to
+the coordination stack and live with its agents; this module keeps
 selection and seams 4-6, the ones the replanning loop owns.
 
 The seam this whole package can be split on: everywhere a node would otherwise
 call a language model, it asks this module first whether to call one at all.
 
-The task-shedding coordinator (``amiga_coordinator/ports/reasoning.py``
-in amiga-task-shedding) draws the same line one layer up,
+The coordinator (``amiga_coordinator/ports/reasoning.py``
+in amiga-ros2-coordination) draws the same line one layer up,
 for the three judgements the *coordinator* cannot make without reading
 unstructured evidence. This module is the agents-side mirror of it, and exists
 for the same reason: a system whose interesting behaviour lives entirely

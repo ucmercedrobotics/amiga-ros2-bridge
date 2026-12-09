@@ -55,7 +55,7 @@ WORLD_STATE_FRAMES = 3  # /world_state frames kept for prompt context
 ORCHARD_TOPIC = "/orchard/tree_info_json"
 
 # Triage's routing verdict, and the same name as triage_node.ROUTE_TOPIC in the
-# task-shedding agents -- written out rather than imported, because core does not
+# coordination agents -- written out rather than imported, because core does not
 # depend on that package. A test there pins the two spellings together.
 #
 # The gate on it is off unless the `use_fault_route` parameter is set: a robot

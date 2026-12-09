@@ -8,7 +8,7 @@ their only user.
 
 What the bytes on `/lora/rx` and `/lora/tx` mean is not this package's
 business: `LoRaFrame.data` is opaque here. A coordination codec and reliable
-delivery can be layered on top (the task-shedding work does, in its own
+delivery can be layered on top (the coordination stack does, in its own
 repository), and nothing in this package depends on them.
 
 ## LoRa bridge
@@ -76,7 +76,7 @@ two messages that hold task ownership together; everything else is repeated by
 the coordinator on its own schedule or is cheap to lose. Which message gets which
 class is decided in
 `amiga_comms/reliability/priority.py`, in
-[amiga-task-shedding](https://github.com/ucmercedrobotics/amiga-task-shedding), and rides
+[amiga-ros2-coordination](https://github.com/ucmercedrobotics/amiga-ros2-coordination), and rides
 on the `LoRaFrame.priority` field, so the bridge orders its queue by sorting on
 an integer and still never reads a payload byte.
 

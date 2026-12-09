@@ -53,10 +53,10 @@ cd ..
 ```
 Then import whichever optional repos you need into `external/`:
 ```bash
-make deps-arm     # the Kinova arm (ros2-kortex-control)
-make deps-sim     # the Gazebo simulation (amiga-ros2-sim)
-make deps-paper   # fleet task shedding and its experiments (amiga-task-shedding)
-make deps-all     # all three
+make deps-arm            # the Kinova arm (ros2-kortex-control)
+make deps-sim            # the Gazebo simulation (amiga-ros2-sim)
+make deps-coordination   # fleet coordination and its experiments (amiga-ros2-coordination)
+make deps-all            # all three
 ```
 Without the arm, the behaviour tree builds without `SampleLeaf`, `HarvestFruit`
 and `MoveArmToPosition`.
@@ -210,18 +210,18 @@ However, we also use RTK over IP provided by the Amiga and Nav2 works just fine.
 See [gpt-mission-planner](https://github.com/ucmercedrobotics/gpt-mission-planner) for more details on how to use LLMs to generate mission plans for the Amiga.
 This can be used natively with our BT.CPP implementation.
 
-### In-flight LLM replanning and fleet task shedding
+### In-flight LLM replanning and fleet coordination
 Once a mission is running,
 [`amiga_bt_replanning`](amiga_bt_replanning/README.md) repairs the plan in
 flight with an LLM and gates every repair against the mission schema and
 ontology. [`amiga_lora`](amiga_lora/README.md) is the LoRa transport between
 robots.
 
-Fleet task shedding — the coordination codec and reliability layer, the
+Fleet coordination — the coordination codec and reliability layer, the
 contract-net auction, and the agents that decide what to do with work a robot
 cannot finish — lives in its own repo,
-[amiga-task-shedding](https://github.com/ucmercedrobotics/amiga-task-shedding), with the experiments
-behind its paper. `make deps-paper` imports it into `external/`, where this
+[amiga-ros2-coordination](https://github.com/ucmercedrobotics/amiga-ros2-coordination), with the experiments
+behind its paper. `make deps-coordination` imports it into `external/`, where this
 workspace builds it; its README has the fleet simulation and the demos.
 
 ## Continuous Integration

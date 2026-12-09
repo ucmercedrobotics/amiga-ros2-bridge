@@ -23,7 +23,7 @@ Add ``agents:=true`` to bring up the replanning loop from
 ``amiga_bt_replanning`` (planner, arbiter, world state) as well, which needs a
 model endpoint. Without it this is the tree and its mocks only, which is enough
 to watch a fault reach ``/bt/status_change``. Triage and the coordinator belong
-to the task-shedding stack and are launched from there.
+to the coordination stack and are launched from there.
 """
 
 import os

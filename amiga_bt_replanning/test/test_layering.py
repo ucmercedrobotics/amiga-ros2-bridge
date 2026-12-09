@@ -154,11 +154,11 @@ def test_libraries_hold_no_ros(layer, dotted, path):
             assert not name.split(".")[0] == "rclpy", f"{dotted} imports {name}"
 
 
-#: Packages that belong to the task-shedding paper, not to the core. The core
+#: Packages that belong to amiga-ros2-coordination, not to the core. The core
 #: is meant to build and run with none of them on disk.
-PAPER_PACKAGES = {
-    "amiga_shedding_agents",
-    "amiga_shedding_interfaces",
+COORDINATION_PACKAGES = {
+    "amiga_coordination_agents",
+    "amiga_coordination_interfaces",
     "amiga_coordinator",
     "amiga_comms",
 }
@@ -175,13 +175,13 @@ def _top_level_imports(path: str):
 
 
 @pytest.mark.parametrize("layer,dotted,path", ALL, ids=[m[1] for m in ALL])
-def test_core_imports_no_paper_package(layer, dotted, path):
-    """The paper builds on the core; the core never reaches back."""
-    found = PAPER_PACKAGES.intersection(_top_level_imports(path))
+def test_core_imports_no_coordination_package(layer, dotted, path):
+    """Coordination builds on the core; the core never reaches back."""
+    found = COORDINATION_PACKAGES.intersection(_top_level_imports(path))
     assert not found, f"{dotted} imports {sorted(found)}"
 
 
-def test_core_declares_no_paper_dependency():
+def test_core_declares_no_coordination_dependency():
     manifest = open(os.path.join(os.path.dirname(HERE), "package.xml")).read()
-    found = [p for p in sorted(PAPER_PACKAGES) if f">{p}<" in manifest]
+    found = [p for p in sorted(COORDINATION_PACKAGES) if f">{p}<" in manifest]
     assert not found, f"package.xml depends on {found}"

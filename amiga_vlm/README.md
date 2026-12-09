@@ -49,8 +49,8 @@ make vlm                                    # or: ros2 run amiga_vlm_bridge vlm_
 make vlm-ask VLM_QUESTION="How many trees are in this row?"
 ```
 
-Usually you do not run it by hand: the task-shedding agent launch files in
-[amiga-task-shedding](https://github.com/ucmercedrobotics/amiga-task-shedding) start one on `launch_vlm:=true`,
+Usually you do not run it by hand: the coordination agent launch files in
+[amiga-ros2-coordination](https://github.com/ucmercedrobotics/amiga-ros2-coordination) start one on `launch_vlm:=true`,
 wired to this robot's own camera and its own triage agent.
 
 ## Parameters
@@ -68,7 +68,7 @@ wired to this robot's own camera and its own triage agent.
 
 ## Who calls it
 
-The **triage agent** in amiga-task-shedding's `amiga_shedding_agents`, when
+The **triage agent** in amiga-ros2-coordination's `amiga_coordination_agents`, when
 `use_vlm` is set. It calls once per behaviour-tree failure, at the moment the
 fault arrives, and both of its decisions reuse that one description rather than
 asking again.

@@ -2,7 +2,7 @@
 taxonomy.py
 
 The fleet side of this arm (``FLEET_TABLE`` and ``interpret_anomaly``, seam 2)
-is the task-shedding coordination's and lives with its triage agent. This
+is the coordination stack's and lives with its triage agent. This
 module keeps the taxonomy, the vocabulary, ``classify`` and the single-robot
 side (``REPLAN_LADDERS`` and ``replan``, seam 4).
 
@@ -23,7 +23,7 @@ Three parts, all pure, all here:
 
 1. **A taxonomy** (``FaultClass``). Eight classes of thing that goes wrong in
    an orchard row, derived from what this system can *do* about a fault
-   (the closed action union in amiga-task-shedding's
+   (the closed action union in amiga-ros2-coordination's
    ``amiga_coordinator.vocabulary.schema``
    and the edit ladder in ``policy.replan``) and from the structured
    ``ReasonCode`` the wire already carries -- not from any scenario in

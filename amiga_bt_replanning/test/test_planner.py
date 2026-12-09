@@ -1,6 +1,6 @@
 """Tests for the mission planner's side of a fault.
 
-Split out of the triage tests when triage moved to the task-shedding agents:
+Split out of the triage tests when triage moved to the coordination agents:
 these exercise ``MissionPlannerNode`` alone. Its planning budget and when a
 give-up is reported, what it remembers about work a peer won, the edit a
 workload-change session starts from, and the gate that waits for triage's
