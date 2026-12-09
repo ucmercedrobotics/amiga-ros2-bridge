@@ -22,5 +22,16 @@ AGENTS = ["world_state", "arbiter", "mission_planner", "triage"]
 
 def generate_launch_description() -> LaunchDescription:
     return LaunchDescription(
-        [Node(package=PACKAGE, executable=agent, output="screen") for agent in AGENTS]
+        [
+            Node(
+                package="amiga_llm_bridge",
+                executable="llm_server",
+                name="llm_server",
+                output="screen",
+            ),
+            *(
+                Node(package=PACKAGE, executable=agent, output="screen")
+                for agent in AGENTS
+            ),
+        ]
     )

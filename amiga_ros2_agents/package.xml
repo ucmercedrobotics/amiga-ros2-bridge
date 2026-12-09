@@ -24,6 +24,8 @@
        things. -->
   <depend>amiga_ros2_comms</depend>
   <depend>amiga_vlm_interfaces</depend>
+  <!-- Every model call goes through llm_server; runtime/llm.py is its client. -->
+  <exec_depend>amiga_llm_bridge</exec_depend>
 
   <!-- The arbiter and planner validate against this package's installed
        schemas/amiga_btcpp.xsd — the same schema the BT executor uses. -->

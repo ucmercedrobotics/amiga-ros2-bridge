@@ -70,6 +70,13 @@ def generate_launch_description() -> LaunchDescription:
                 )
                 for agent in AGENTS
             ),
+            # Every model call the agents make goes through this one service.
+            Node(
+                package="amiga_llm_bridge",
+                executable="llm_server",
+                name="llm_server",
+                output="screen",
+            ),
             # The robot's eyes. Not an agent: no state, no prompt, no decision --
             # it turns the latest camera frame into a sentence when triage asks.
             Node(

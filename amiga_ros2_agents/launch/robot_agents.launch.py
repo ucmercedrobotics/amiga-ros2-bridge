@@ -88,6 +88,9 @@ ROBOT_INTERFACES = [
     # be worse than no camera at all, since a description of another robot's
     # view is evidence that reads as true and is not.
     "/vlm/ask",
+    # The model. Same reasoning as the camera: each robot's agents call their
+    # own llm_server, which this launch file starts under the namespace.
+    "/llm/ask",
 ]
 
 #: StatusPublisher builds /agents/<node name>/status from the node's *name*,
@@ -227,6 +230,16 @@ def generate_launch_description() -> LaunchDescription:
                     **common,
                 )
                 for agent in AGENTS
+            ),
+            # This robot's model. Relative service name, so the namespace
+            # places it where the agents' remapped /llm/ask resolves.
+            Node(
+                package="amiga_llm_bridge",
+                executable="llm_server",
+                name="llm_server",
+                namespace=namespace,
+                output="screen",
+                parameters=[{"use_sim_time": use_sim_time, "service_name": "llm/ask"}],
             ),
             # This robot's eyes. Not an agent -- it holds no state, decides
             # nothing and has no prompt; it turns the latest camera frame into a

@@ -164,6 +164,17 @@ ci-lint:
 oakd:
 	ros2 launch amiga_ros2_oakd amiga_cameras.launch.py
 
+# The model every agent reasons with, as one service (/llm/ask). Model and
+# endpoint come from AGENT_MODEL / AGENT_API_BASE above.
+LLM_QUESTION ?= Say hello in five words.
+llm:
+	ros2 run amiga_llm_bridge llm_server --ros-args \
+		-p model:=${AGENT_MODEL} \
+		-p api_base:=${AGENT_API_BASE}
+
+llm-ask:
+	ros2 service call /llm/ask amiga_llm_interfaces/srv/LlmAsk "{system: 'You are a helpful assistant.', user: '${LLM_QUESTION}'}"
+
 VLM_IMAGE_TOPIC ?= /oak0/rgb/image_raw
 # VLM_URL is defined once at the top of this file, with the other two model
 # endpoints. It used to be declared here as well, defaulting to localhost --

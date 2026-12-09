@@ -1,0 +1,15 @@
+# One system+user completion.
+string system
+string user
+# "" = the server's default model.
+string model
+# < 0 = the server's default temperature.
+float64 temperature -1.0
+# 0 = the server's default max tokens.
+int32 max_tokens 0
+---
+bool success
+string answer
+string error
+# The model that answered, so a caller can label its results with it.
+string model

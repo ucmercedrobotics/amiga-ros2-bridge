@@ -80,7 +80,7 @@ ROUTE_TOPIC = "/mission/fault_route"
 ROUTE_TIMEOUT_SEC = 45.0
 
 # A whole XML plan comes back in one reply, so this must NOT fall back to
-# llm.MAX_TOKENS (2048) — a truncated plan fails XSD validation every time.
+# llm_server's default max tokens (2048) — a truncated plan fails XSD validation every time.
 PLANNER_MAX_TOKENS = 8192
 
 # ---------------------------------------------------------------------------

@@ -80,6 +80,11 @@ PYBIN = sys.executable
 
 PLANNER_CMD = [PYBIN, "-m", "amiga_ros2_agents.replanning.mission_planner_node"]
 ARBITER_CMD = [PYBIN, "-m", "amiga_ros2_agents.replanning.arbiter_node"]
+# The agents' model calls go through llm_server. Started per trial, for the
+# arms that call a model, with the arm's env so LOCAL_MODEL/LOCAL_API_BASE
+# select the model as before.
+LLM_SERVER_CMD = [PYBIN, "-m", "amiga_llm_bridge.llm_server"]
+NO_MODEL_ARMS = ("deterministic", "taxonomy")
 
 # Readiness: each agent latches a startup snapshot on /agents/<name>/status
 # (TRANSIENT_LOCAL), so receiving one means the node is up with its callbacks wired.
@@ -438,6 +443,10 @@ def main():
 
                     plog = run_dir / "logs" / f"{tag}.planner.log"
                     alog = run_dir / "logs" / f"{tag}.arbiter.log"
+                    lproc = lf = None
+                    if arm not in NO_MODEL_ARMS:
+                        llog = run_dir / "logs" / f"{tag}.llm_server.log"
+                        lproc, lf = launch_node(LLM_SERVER_CMD, ARMS[arm], llog)
                     pproc, pf = launch_node(PLANNER_CMD, ARMS[arm], plog)
                     aproc, af = launch_node(ARBITER_CMD, ARMS[arm], alog)
 
@@ -472,6 +481,8 @@ def main():
                     finally:
                         kill_node(aproc, af)
                         kill_node(pproc, pf)
+                        if lproc is not None:
+                            kill_node(lproc, lf)
                         time.sleep(8.0)  # let DDS discovery forget the dead nodes
 
                     decision = record.get("decision")

@@ -129,6 +129,9 @@ NO_MODEL_ARMS = ("deterministic", "taxonomy")
 
 PYBIN = sys.executable
 TRIAGE_CMD = [PYBIN, "-m", "amiga_ros2_agents.coordination.triage_node"]
+# triage's model calls go through llm_server, started per trial with the arm's
+# env so LOCAL_MODEL/LOCAL_API_BASE select the model as before.
+LLM_SERVER_CMD = [PYBIN, "-m", "amiga_llm_bridge.llm_server"]
 
 COMMON_ENV = {
     "ENV_FILE_PATH": os.environ.get("ENV_FILE_PATH", "/amiga-ros2-bridge/.env"),
@@ -291,13 +294,13 @@ def _wait_for_agent(name: str, timeout: float) -> bool:
     return seen["ready"]
 
 
-def _launch_triage(env_extra: dict, log_path: Path):
+def _launch_triage(env_extra: dict, log_path: Path, cmd=TRIAGE_CMD):
     env = os.environ.copy()
     env.update(COMMON_ENV)
     env.update(env_extra)
     logf = open(log_path, "w")
     proc = subprocess.Popen(
-        TRIAGE_CMD,
+        cmd,
         env=env,
         stdout=logf,
         stderr=subprocess.STDOUT,
@@ -392,6 +395,7 @@ def _run_trial(scenario_id: str, scenario: dict, arm: str, seed: int, run_dir: P
 
     fleet = _build_fleet(scenario, seed)
     triage_proc = triage_log = None
+    llm_proc = None
     try:
         if not _wait_for_peer_registry(fleet, scenario):
             error = "peer registry never reached the expected peer count"
@@ -407,6 +411,10 @@ def _run_trial(scenario_id: str, scenario: dict, arm: str, seed: int, run_dir: P
             elif arm == "taxonomy":
                 decision_obj = _taxonomy_action(context)
             else:
+                llm_log = run_dir / "logs" / f"{tag}.llm_server.log"
+                llm_proc, llm_logf = _launch_triage(
+                    ARMS[arm], llm_log, cmd=LLM_SERVER_CMD
+                )
                 triage_log = run_dir / "logs" / f"{tag}.triage.log"
                 triage_proc, triage_logf = _launch_triage(ARMS[arm], triage_log)
                 if not _wait_for_agent("triage", TRIAGE_READY_TIMEOUT_SEC):
@@ -426,6 +434,8 @@ def _run_trial(scenario_id: str, scenario: dict, arm: str, seed: int, run_dir: P
         fleet.close()
         if triage_proc is not None:
             _kill(triage_proc, triage_logf)
+        if llm_proc is not None:
+            _kill(llm_proc, llm_logf)
 
     latency = round(time.time() - t0, 2)
     decision = _normalize_action(decision_obj) if decision_obj is not None else None
