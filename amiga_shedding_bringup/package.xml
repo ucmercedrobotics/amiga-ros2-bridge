@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>amiga_shedding_bringup</name>
+  <version>0.0.0</version>
+  <description>Launch files for a simulated task-shedding fleet: the core simulation plus the radio, coordinator and agents per robot</description>
+  <maintainer email="appuser@todo.todo">appuser</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>amiga_ros2_gazebo</exec_depend>
+  <exec_depend>amiga_lora</exec_depend>
+  <exec_depend>amiga_ros2_comms</exec_depend>
+  <exec_depend>amiga_ros2_coordinator</exec_depend>
+  <exec_depend>amiga_shedding_agents</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

@@ -88,7 +88,7 @@ the reasoning step — *once it is being run against failures that are real*.
 | `fail_after_n` | `0` | Attempts at each goal that succeed first |
 | `failure_mode` | `nav_failed` | One of the six above |
 | `xml_validation` | `true` | Left on: a mission the robot would refuse is not a scenario |
-| `agents` | `false` | Also start planner, arbiter and triage (needs a model endpoint) |
+| `agents` | `false` | Also start planner, arbiter and world state (needs a model endpoint) |
 
 `fail_after_n` counts attempts **per goal**, which is what makes transient
 faults expressible: `fail_after_n:=2` under a `RetryUntilSuccessful num_attempts="3"`

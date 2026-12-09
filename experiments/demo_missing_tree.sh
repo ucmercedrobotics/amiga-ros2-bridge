@@ -1,62 +1,75 @@
 #!/bin/bash
 #
-# One robot, the same aisle-2 mission every other demo uses (sample_aisle2.bin
-# -- trees 20 and 26), fed over the real TCP mission port like every other
-# demo. Nothing in the world is broken this time: the mission runs exactly as
-# normal. Partway through, a tree in aisle 4 (58, from sample_aisle4.xml -- a
-# real tree, already in the orchard map, just not on this mission) is
-# reported spotted with possible blight.
+# One robot, the same aisle-2 mission every other demo uses, and the first
+# of its two trees is not there.
 #
-# That report is a real /bt/status_change message with status DETECTION --
-# see demo_opportunistic_tree_feed.py -- landing on mission_planner_node's
-# real _on_detection path (not a mock: the LLM call, XSD validation, and
-# arbiter accept/reject that follow are the same code every fault repair
-# uses). What's scripted is only the sighting itself, not anything
-# downstream of it -- there is no camera/vision step in this demo, on
-# purpose: this tests one question -- given a real opportunistic sighting,
-# does the real planning/arbiter pipeline actually add it to a mission that
-# is otherwise running fine? -- not whether a camera can find a sick tree.
+# The robot is sent to sample trees 20 and 26 (aisle 2, sample_aisle2.bin --
+# the exact mission demo_vlm_human.sh feeds robot 3), except tree 20 is
+# deleted from the running world before the mission starts. GetTreeInfo --
+# the orchard map -- is not touched, so the robot's own plan still says tree
+# 20 exists: it drives to the recorded position and finds bare soil. That is
+# a stale map, the real shape of a missing tree, not a scripted fault -- see
+# remove_tree.py.
 #
-#   aisle-2 mission running normally (trees 20, 26) ->
-#   sighting reported for tree 58 / aisle 4, not on this mission ->
-#   /bt/status_change (status DETECTION) -> mission_planner_node:
-#   _on_detection -> real LLM call weighing the addition against the mission
-#   still in progress -> candidate to /mission/candidate_xml -> arbiter
-#   accepts or rejects like any other candidate -> if accepted, published to
-#   /mission/xml and adopted once the current mission ends (bt_runner cannot
-#   adopt a plan mid-mission -- same as every other replan)
+# The physics matters here in a way it did not for the person/truck demos.
+# The lidar approach's own "nothing in the wedge" branch used to report
+# success regardless -- so a missing tree was silently marked sampled. Fixed
+# in lidar_object_navigator.cpp: that branch now aborts the goal instead.
+# This demo is what that fix is for. It is a real behavior change for every
+# demo, not just this one -- a single empty scan happens on real trees too,
+# caught mid-turn, and now reports a failure where it used to report
+# success. Accepted here because this demo is the priority right now.
 #
-# No auction to watch -- one robot, no peers -- this is purely the
-# repair-vs-add decision inside a single robot's own planner.
+#   tree 20 removed at launch -> robot approaches 20 first ->
+#                                 lidar finds nothing -> NavigateViaLidar
+#                                 aborts -> MoveToTreeID FAILS ->
+#                                 /bt/status_change
+#                                 -> triage: log slice, world frame, one call
+#                                    to the camera (which sees bare ground,
+#                                    not a tree)
+#                                 -> repair: another approach angle will not
+#                                    conjure a tree, so a repair loop just
+#                                    burns the retry budget
+#                                 -> escalate: with zero peers, re_delegate
+#                                    has nowhere to send the work; the right
+#                                    answer is drop_task, then move on to 26
 #
-# Needs AGENT_MODEL / AGENT_API_BASE, same as demo_missing_tree.sh. No VLM
-# needed -- there is no camera step in this demo.
+# No auction to watch -- one robot, no peers -- which is the point: this
+# tests the single-robot decision (repair, then give up locally and drop,
+# not endlessly retry or offer a peer that does not exist) in isolation from
+# the fleet-coordination layer the multi-robot demos already cover.
+#
+# Needs AGENT_MODEL / AGENT_API_BASE and VLM_URL, same as demo_vlm_human.sh.
+# See amiga_shedding_agents/README.md.
 #
 # Usage:
 #   export AGENT_MODEL=hosted_vllm/openai/gpt-oss-120b
 #   export AGENT_API_BASE=http://100.88.70.65:8000/v1
-#   ./scripts/demo_opportunistic_tree.sh
-#   ./scripts/demo_opportunistic_tree.sh stop     # tear down, gz orphans included
+#   export VLM_URL=http://100.88.70.65:8001/v1/chat/completions
+#   ./scripts/demo_missing_tree.sh
+#   ./scripts/demo_missing_tree.sh stop     # tear down, gz orphans included
 #
-# Everything runs in one tmux session ("opportunistic-tree-demo"): a `sim`
-# window, `bt1`, an `agents` window showing only the decision story off
-# /rosout, plus `watch` and `mission-xml`, and a `feed` window that seeds the
-# mission once Nav2 is up, waits for the robot to be underway, then reports
-# the sighting and waits to see if it comes back accepted. Ctrl-B then a
-# window number to switch. Every window is teed to $LOG_DIR.
+# Everything runs in one tmux session ("missing-tree-demo"): a `sim` window,
+# `bt1`, an `agents` window showing only the decision story off /rosout,
+# plus `watch`, `infeasible` and `mission-xml`, and a `feed` window that
+# seeds the mission once Nav2 is up and then exits. Ctrl-B then a window
+# number to switch. Every window is teed to $LOG_DIR.
 
 set -uo pipefail
 
-SESSION="opportunistic-tree-demo"
+SESSION="missing-tree-demo"
 ROBOT_COUNT=1
-BASE_PORT=12348
-LOG_DIR="/tmp/opportunistic-tree-demo-logs"
+BASE_PORT=12346
+LOG_DIR="/tmp/missing-tree-demo-logs"
 
-EXAMPLES_DIR="amiga_ros2_behavior_tree/examples"
+# The mission payloads ship with the behaviour tree; read them from its
+# installed share directory, so this works from any checkout.
+EXAMPLES_DIR="${EXAMPLES_DIR:-$(ros2 pkg prefix amiga_ros2_behavior_tree 2>/dev/null)/share/amiga_ros2_behavior_tree/examples}"
 MISSION_BIN="${EXAMPLES_DIR}/sample_aisle2.bin"
 MISSION_AISLE=2
 
-FEED_SCRIPT="experiments/scenarios/demo_opportunistic_tree_feed.py"
+# The first tree in sample_aisle2.bin.
+MISSING_TREE="${MISSING_TREE:-20}"
 
 # Must match sim_bringup.launch.py's robot_name_prefix; irrelevant here since
 # ROBOT_COUNT=1 means robot 1 is unnamespaced (see that file's module
@@ -104,13 +117,16 @@ if [ -z "${AGENT_MODEL:-}" ] || [ -z "${AGENT_API_BASE:-}" ]; then
     exit 1
 fi
 
-if [ ! -f "$MISSION_BIN" ]; then
-    echo "missing mission payload: $MISSION_BIN" >&2
+if [ -z "${VLM_URL:-}" ]; then
+    echo "VLM_URL is not set." >&2
+    echo "That is the VISION model -- a separate model on a separate endpoint," >&2
+    echo "which describes camera frames and decides nothing." >&2
+    echo "  export VLM_URL=http://<host>:8001/v1/chat/completions" >&2
     exit 1
 fi
 
-if [ ! -f "$FEED_SCRIPT" ]; then
-    echo "missing feed script: $FEED_SCRIPT" >&2
+if [ ! -f "$MISSION_BIN" ]; then
+    echo "missing mission payload: $MISSION_BIN" >&2
     exit 1
 fi
 
@@ -134,15 +150,15 @@ fi
 
 cat <<BANNER
 
-  One robot, aisle 2, the usual two trees (20, 26) -- mission runs normally.
+  One robot, aisle ${MISSION_AISLE}, the usual two trees -- and tree ${MISSING_TREE} is not there.
 
-  Partway through: a tree in aisle 4 (58) is reported spotted, sick, and not
-  on this mission. Does the real planner add it?
-
+  mission:   $(basename "$MISSION_BIN")  (trees 20, 26)
+  removed:   tree ${MISSING_TREE} -- gone from the world, still in the orchard map
   reasoning: ${AGENT_MODEL}
+  vision:    ${VLM_URL}
 
-  No peers this run, no fault, no camera -- just the repair-vs-add decision
-  inside one robot's own planner, on a real opportunistic detection event.
+  No peers this run: a fault that cannot be repaired and cannot be handed
+  off has to be dropped locally, or the mission never ends cleanly.
 
 BANNER
 
@@ -159,15 +175,15 @@ tmux set -g history-limit 500000
 
 tmux new-window -t "$SESSION" -n sim
 tmux send-keys -t "$SESSION:sim" \
-    "ros2 launch amiga_ros2_gazebo sim_bringup.launch.py robot_count:=${ROBOT_COUNT} robot_name_prefix:=${ROBOT_PREFIX} mission_port_base:=${BASE_PORT} headless:=${HEADLESS} launch_bt:=false launch_coordination:=true launch_agents:=true launch_vlm:=false ltl_verification:=false objective_gating:=true 2>&1 | tee ${LOG_DIR}/sim.log" C-m
+    "ros2 launch amiga_shedding_bringup fleet_sim.launch.py robot_count:=${ROBOT_COUNT} robot_name_prefix:=${ROBOT_PREFIX} mission_port_base:=${BASE_PORT} headless:=${HEADLESS} launch_bt:=false launch_coordination:=true launch_agents:=true launch_vlm:=true vlm_url:=${VLM_URL} remove_tree:=${MISSING_TREE} ltl_verification:=false objective_gating:=true 2>&1 | tee ${LOG_DIR}/sim.log" C-m
 
 tmux new-window -t "$SESSION" -n bt1
 tmux send-keys -t "$SESSION:bt1" \
     "ros2 launch amiga_ros2_behavior_tree bt.launch.py port:=${BASE_PORT} 2>&1 | tee ${LOG_DIR}/bt1.log" C-m
 
 # The window this demo is actually about: the same /rosout decision story the
-# other demos read, off an un-namespaced fleet of one -- see watch_agents.py,
-# which does not require a robot prefix to match a line.
+# multi-robot demos read, off an un-namespaced fleet of one -- see
+# watch_agents.py, which does not require a robot prefix to match a line.
 tmux new-window -t "$SESSION" -n agents
 tmux send-keys -t "$SESSION:agents" \
     "python3 ${PROJECT_PATH}/experiments/watch_agents.py 2>&1 | tee ${LOG_DIR}/agents.log" C-m
@@ -185,22 +201,25 @@ tmux new-window -t "$SESSION" -n watch
 tmux send-keys -t "$SESSION:watch" \
     "echo '--- mission_planner candidates ---'; $(wait_topic "/mission/candidate_xml"); ros2 topic echo --full-length /mission/candidate_xml | tee -a '$LOG_DIR/candidates.log'" C-m
 
+tmux new-window -t "$SESSION" -n infeasible
+tmux send-keys -t "$SESSION:infeasible" \
+    "echo '--- coordination/infeasible ---'; $(wait_topic "/coordination/infeasible"); ros2 topic echo --full-length /coordination/infeasible | tee -a '$LOG_DIR/infeasible.log'" C-m
+
 tmux new-window -t "$SESSION" -n mission-xml
 tmux send-keys -t "$SESSION:mission-xml" \
     "echo '--- mission/xml (accepted) ---'; $(wait_topic "/mission/xml"); ros2 topic echo --full-length /mission/xml | tee -a '$LOG_DIR/mission_xml.log'" C-m
 
-# Feed the mission over the real TCP port once Nav2 is actually up -- same
-# payload, same mechanism as demo_missing_tree.sh, so tcp_demux_node
-# populates the orchard map (/orchard/tree_info_json) as well as /mission/xml.
-# Publishing the XML directly and skipping the TCP port was tried and skips
-# that: GetTreeInfo comes back empty and the very first MoveToAisleHead fails
-# for real. Once the mission is confirmed live, the feed script reports the
-# scripted sighting.
+# Feed the mission once Nav2 is actually up. See demo_vlm_human.sh's feed
+# window for why this waits on the action servers and not just the port.
 tmux new-window -t "$SESSION" -n feed
 feed_cmd="
+port=${BASE_PORT}
 echo
-echo 'Waiting for Nav2 action servers before feeding the mission.'
+echo 'Waiting for the mission port before feeding it.'
 echo
+echo \"waiting for the mission port (\$port)...\"
+until (exec 3<>/dev/tcp/127.0.0.1/\$port) 2>/dev/null; do sleep 1; done
+exec 3<&- 3>&-
 ready=1
 for act in move_to_aisle_head follow_tree_id_waypoint segment_leaves; do
     echo \"  waiting for /\$act ...\"
@@ -219,27 +238,14 @@ for act in move_to_aisle_head follow_tree_id_waypoint segment_leaves; do
     [ \"\$ready\" -eq 1 ] || break
 done
 if [ \"\$ready\" -eq 1 ]; then
-    port=${BASE_PORT}
-    echo \"waiting for the mission port (\$port)...\"
-    until (exec 3<>/dev/tcp/127.0.0.1/\$port) 2>/dev/null; do sleep 1; done
-    exec 3<&- 3>&-
-    # The action servers being up (checked above) does not mean bt_runner's
-    # OWN participant has finished discovering them yet -- DDS discovery is
-    # per participant-pair, not global. Ticking the tree the instant the
-    # mission arrives can catch that gap: every action node reports 'not
-    # reachable' on the first tick, a real failure, confirmed live. A few
-    # seconds' buffer here gives bt_runner's discovery time to finish before
-    # the mission ever reaches it.
-    echo \"letting bt_runner finish discovering the action servers...\"
-    sleep 10
     echo \"feeding mission on port \$port: aisle ${MISSION_AISLE} ($(basename "$MISSION_BIN"))\"
-    python3 ${PROJECT_PATH}/${FEED_SCRIPT} --port \$port --mission-bin ${PROJECT_PATH}/${MISSION_BIN}
+    nc -q 1 127.0.0.1 \$port < ${MISSION_BIN}
 fi
 echo
-echo 'watch:  agents      -- what triage/planner decided'
+echo 'watch:  agents      -- what the camera saw and what triage decided'
 echo '        bt1         -- the robot executing its tree'
-echo '        watch       -- every LLM planning attempt, accepted or not'
-echo '        mission-xml -- the accepted plan, before and after'
+echo '        watch       -- every LLM repair attempt, accepted or not'
+echo '        infeasible  -- fires only if local recovery gives up'
 echo 'logs:   ${LOG_DIR}/'
 "
 tmux send-keys -t "$SESSION:feed" "$feed_cmd" C-m

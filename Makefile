@@ -206,6 +206,12 @@ amiga:
 	./scripts/bringup_amiga_tmux.sh
 
 ROBOT_COUNT ?= 3
+PERSON ?= 20
+sim:
+	ros2 launch amiga_ros2_gazebo sim_bringup.launch.py \
+		robot_count:=$(ROBOT_COUNT) \
+		spawn_person:=$(PERSON)
+
 # Spreading factor of the simulated radio, 6..12. Time on air doubles per step,
 # so this is the dial on how much coordination traffic the fleet can sustain.
 LORA_SF ?= 7
@@ -222,9 +228,10 @@ AGENTS ?= false
 # stays pointed at the agents' reasoning model.
 VLM ?= false
 
-PERSON ?= 20
-sim:
-	ros2 launch amiga_ros2_gazebo sim_bringup.launch.py \
+# The simulated task-shedding fleet: `sim` plus a radio, a coordinator and,
+# with AGENTS=true, the agents, per robot.
+fleet-sim:
+	ros2 launch amiga_shedding_bringup fleet_sim.launch.py \
 		robot_count:=$(ROBOT_COUNT) \
 		launch_coordination:=$(COORDINATION) \
 		launch_agents:=$(AGENTS) \
@@ -244,42 +251,42 @@ sim:
 # drives the pipeline: local LLM repair, arbiter rejection, budget exhausted,
 # triage escalation, a real auction among the still-healthy robots, and the
 # winner's LLM splicing the absorbed task into its own plan.
-# Nothing is hand-injected on a topic or service; see scripts/demo_llm_auction.sh
+# Nothing is hand-injected on a topic or service; see experiments/demo_llm_auction.sh
 # for the full explanation, the tmux layout, and why the fault has to be a
 # camera rather than a missing tree.
 # Needs AGENT_MODEL / AGENT_API_BASE set first (amiga_shedding_agents/README.md).
 llm-demo:
-	./scripts/demo_llm_auction.sh
+	./experiments/demo_llm_auction.sh
 
 vlm-demo:
-	./scripts/demo_vlm_human.sh
+	./experiments/demo_vlm_human.sh
 
 truck-demo:
-	OBSTRUCTION=truck ./scripts/demo_vlm_human.sh
+	OBSTRUCTION=truck ./experiments/demo_vlm_human.sh
 
 harvest-demo:
-	MISSION=harvest OBSTRUCTION=none ./scripts/demo_vlm_human.sh
+	MISSION=harvest OBSTRUCTION=none ./experiments/demo_vlm_human.sh
 
 blinded-demo:
-	BLINDED=1 OBSTRUCTION=none ./scripts/demo_vlm_human.sh
+	BLINDED=1 OBSTRUCTION=none ./experiments/demo_vlm_human.sh
 
 missing-tree-demo:
-	./scripts/demo_missing_tree.sh
+	./experiments/demo_missing_tree.sh
 
 stuck-robot-demo:
-	./scripts/demo_stuck_robot.sh
+	./experiments/demo_stuck_robot.sh
 
 opportunistic-tree-demo:
-	./scripts/demo_opportunistic_tree.sh
+	./experiments/demo_opportunistic_tree.sh
 
 vlm-demo-stop:
-	./scripts/demo_vlm_human.sh stop
+	./experiments/demo_vlm_human.sh stop
 
 # Ends a run completely. `tmux kill-session` alone does not: ros_gz_sim's
 # `ign gazebo` server outlives the launch that started it, and the orphans
 # accumulate until they starve the next run's Nav2 into never activating.
 llm-demo-stop:
-	./scripts/demo_llm_auction.sh stop
+	./experiments/demo_llm_auction.sh stop
 
 kortex-home:
 	ros2 topic pub /joint_trajectory_controller/joint_trajectory trajectory_msgs/JointTrajectory "{ \

@@ -57,7 +57,9 @@ LOG_DIR="/tmp/llm-demo-logs/robot${ROBOT_ID}"
 # set demo_llm_auction.sh and demo_vlm_human.sh use, picked round-robin by
 # robot id so two robots don't open on the same aisle (see that script's own
 # comment on why that was a bottleneck worth avoiding).
-EXAMPLES_DIR="amiga_ros2_behavior_tree/examples"
+# The mission payloads ship with the behaviour tree; read them from its
+# installed share directory, so this works from any checkout.
+EXAMPLES_DIR="${EXAMPLES_DIR:-$(ros2 pkg prefix amiga_ros2_behavior_tree 2>/dev/null)/share/amiga_ros2_behavior_tree/examples}"
 MISSION_BINS=(
     "${EXAMPLES_DIR}/sample_20_64.bin"
     "${EXAMPLES_DIR}/sample_22_66.bin"
@@ -177,7 +179,7 @@ tmux set -g history-limit 500000
 
 tmux new-window -t "$SESSION" -n sim
 tmux send-keys -t "$SESSION:sim" \
-    "ros2 launch amiga_ros2_gazebo sim_bringup.launch.py robot_count:=1 mission_port_base:=${BASE_PORT} headless:=${HEADLESS} launch_bt:=false launch_coordination:=true launch_agents:=true objective_gating:=true node_id:=${ROBOT_ID} broken_sampler_robot:=${FAIL_ROBOT} broken_sampler_mode:=${SAMPLER_FAILURE_MODE} ${LORA_LAUNCH_ARGS} 2>&1 | tee ${LOG_DIR}/sim.log" C-m
+    "ros2 launch amiga_shedding_bringup fleet_sim.launch.py robot_count:=1 mission_port_base:=${BASE_PORT} headless:=${HEADLESS} launch_bt:=false launch_coordination:=true launch_agents:=true objective_gating:=true node_id:=${ROBOT_ID} broken_sampler_robot:=${FAIL_ROBOT} broken_sampler_mode:=${SAMPLER_FAILURE_MODE} ${LORA_LAUNCH_ARGS} 2>&1 | tee ${LOG_DIR}/sim.log" C-m
 
 tmux new-window -t "$SESSION" -n bt
 tmux send-keys -t "$SESSION:bt" \

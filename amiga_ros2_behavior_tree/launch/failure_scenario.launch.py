@@ -19,9 +19,11 @@ matters and, just as importantly, what it still does not prove.
     ros2 launch amiga_ros2_behavior_tree failure_scenario.launch.py \\
         mission:=sample_leafs.xml fail_goals:="[60]" failure_mode:=nav_failed
 
-Add ``agents:=true`` to bring up the planner, arbiter and triage as well, which
-needs a model endpoint. Without it this is the tree and its mocks only, which
-is enough to watch a fault reach ``/bt/status_change``.
+Add ``agents:=true`` to bring up the replanning loop from
+``amiga_bt_replanning`` (planner, arbiter, world state) as well, which needs a
+model endpoint. Without it this is the tree and its mocks only, which is enough
+to watch a fault reach ``/bt/status_change``. Triage and the coordinator belong
+to the task-shedding stack and are launched from there.
 """
 
 import os
@@ -128,7 +130,7 @@ def generate_launch_description():
                 "agents",
                 default_value="false",
                 description=(
-                    "Also start the planner, arbiter and triage. Needs a model "
+                    "Also start the planner, arbiter and world state. Needs a model "
                     "endpoint; without it the tree and its mocks come up alone."
                 ),
             ),
@@ -172,9 +174,9 @@ def generate_launch_description():
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
                     os.path.join(
-                        get_package_share_directory("amiga_shedding_agents"),
+                        get_package_share_directory("amiga_bt_replanning"),
                         "launch",
-                        "agents.launch.py",
+                        "replanning.launch.py",
                     )
                 ),
                 condition=IfCondition(LaunchConfiguration("agents")),

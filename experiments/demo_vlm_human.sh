@@ -88,7 +88,9 @@ LOG_DIR="/tmp/vlm-demo-logs"
 #
 # Descending: robots spawn at increasing y while aisle centrelines run the
 # other way, so index order would send them across the field past each other.
-EXAMPLES_DIR="amiga_ros2_behavior_tree/examples"
+# The mission payloads ship with the behaviour tree; read them from its
+# installed share directory, so this works from any checkout.
+EXAMPLES_DIR="${EXAMPLES_DIR:-$(ros2 pkg prefix amiga_ros2_behavior_tree 2>/dev/null)/share/amiga_ros2_behavior_tree/examples}"
 
 # What the robots are out here to do. Same three aisles either way; what
 # changes is the work at each tree, and therefore what can go wrong with it.
@@ -328,7 +330,7 @@ tmux set -g history-limit 500000
 
 tmux new-window -t "$SESSION" -n sim
 tmux send-keys -t "$SESSION:sim" \
-    "ros2 launch amiga_ros2_gazebo sim_bringup.launch.py robot_count:=${ROBOT_COUNT} robot_name_prefix:=${ROBOT_PREFIX} mission_port_base:=${BASE_PORT} headless:=${HEADLESS} launch_bt:=false launch_coordination:=true launch_agents:=true launch_vlm:=true vlm_url:=${VLM_URL} spawn_person:=${person_tree} spawn_truck:=${truck_tree} objective_gating:=true ${blind_args} 2>&1 | tee ${LOG_DIR}/sim.log" C-m
+    "ros2 launch amiga_shedding_bringup fleet_sim.launch.py robot_count:=${ROBOT_COUNT} robot_name_prefix:=${ROBOT_PREFIX} mission_port_base:=${BASE_PORT} headless:=${HEADLESS} launch_bt:=false launch_coordination:=true launch_agents:=true launch_vlm:=true vlm_url:=${VLM_URL} spawn_person:=${person_tree} spawn_truck:=${truck_tree} objective_gating:=true ${blind_args} 2>&1 | tee ${LOG_DIR}/sim.log" C-m
 
 for i in $(seq 1 "$ROBOT_COUNT"); do
     ns="$(namespace_for "$i")"
