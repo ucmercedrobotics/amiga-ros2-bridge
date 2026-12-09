@@ -116,6 +116,11 @@ deps-paper:
 	mkdir -p external
 	vcs import external < paper.repos
 
+# The Gazebo simulation, from its own repo, into external/.
+deps-sim:
+	mkdir -p external
+	vcs import external < sim.repos
+
 clean:
 	rm -rf build/ install/ log/
 
@@ -202,13 +207,6 @@ mission-interface:
 
 amiga:
 	./scripts/bringup_amiga_tmux.sh
-
-ROBOT_COUNT ?= 3
-PERSON ?= 20
-sim:
-	ros2 launch amiga_ros2_gazebo sim_bringup.launch.py \
-		robot_count:=$(ROBOT_COUNT) \
-		spawn_person:=$(PERSON)
 
 kortex-home:
 	ros2 topic pub /joint_trajectory_controller/joint_trajectory trajectory_msgs/JointTrajectory "{ \

@@ -30,7 +30,6 @@ amiga_llm/amiga_llm_bridge
 # Excluded, and what it would cost to include:
 #
 #   amiga_ros2_description     pulls rviz2 and the whole Qt stack.
-#   amiga_ros2_gazebo          pulls ros_gz + ign_ros2_control.
 #   amiga-ros2-nav/*           pulls navigation2 and nav2_bringup.
 #   ros2-kortex-control/*      pulls moveit_ros_planning_interface.
 #

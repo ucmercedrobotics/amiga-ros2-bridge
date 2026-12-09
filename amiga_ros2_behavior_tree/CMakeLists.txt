@@ -182,7 +182,8 @@ install(TARGETS tcp_demux_node
   DESTINATION lib/${PROJECT_NAME})
 
 # Arm mock: a stand-in for the kortex segmentation server. The Gazebo arm
-# mocks, which need a simulated arm to move, are in amiga_ros2_sim_mocks.
+# mocks, which need a simulated arm to move, are amiga-ros2-sim's
+# amiga_ros2_sim_mocks.
 if(AMIGA_WITH_ARM)
   add_executable(dummy_segment_leaves_server src/mocks/dummy_segment_leaves_server.cpp)
   ament_target_dependencies(dummy_segment_leaves_server

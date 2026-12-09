@@ -258,24 +258,7 @@ This will spawn the Amiga-ROS2 bridge, Oakd cameras, URDF descriptions, localiza
 
 ## Gazebo Simulation
 
-Run the whole autonomy stack without a robot. Only the hardware layer is swapped for Gazebo plus shims;
-everything above it (URDF, localization, Nav2, behavior trees, arm control) is the same as on the Amiga.
-
-Start the container,
-```bash
-make bash
-```
-
-Once inside, load the sim:
-```bash
-make sim
-```
-
-This launches the orchard world in `amiga_ros2_gazebo/worlds/orchard_nbv.sdf` with the Amiga spawned in it.
-To see the GUI, use [noVNC](#installation) (`make vnc`). On a machine without a display, run headless instead:
-```bash
-ros2 launch amiga_ros2_gazebo sim_bringup.launch.py headless:=true
-```
-
-Stacks can be toggled off with `launch_nav:=false`, `launch_arm:=false`, `launch_bt:=false`, or
-`launch_helpers:=false`, and a different world with `world:=/path/to/world.sdf`.
+The simulation runs this whole autonomy stack without a robot, with only the
+hardware layer swapped for Gazebo. It lives in its own repo,
+[amiga-ros2-sim](https://github.com/ucmercedrobotics/amiga-ros2-sim): `make deps-sim` imports it into `external/`, where
+this workspace builds it, and its README covers running it.

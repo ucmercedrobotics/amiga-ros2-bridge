@@ -41,7 +41,8 @@ Measured with the above on a Jetson Thor over Tailscale, on a 1280×720 Oak-D
 frame: ~1.5 s and ~400 prompt tokens, the image having been downsampled by the
 vision encoder long before the KV cache sees it.
 
-Then, with a camera publishing (`make oakd` on the robot, or `make sim`):
+Then, with a camera publishing (`make oakd` on the robot, or the simulation from
+[amiga-ros2-sim](https://github.com/ucmercedrobotics/amiga-ros2-sim)):
 
 ```bash
 make vlm                                    # or: ros2 run amiga_vlm_bridge vlm_server

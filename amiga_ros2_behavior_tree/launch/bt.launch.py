@@ -5,7 +5,8 @@ The mission layer: the tree runner, the TCP mission intake and the orchard.
     ros2 launch amiga_ros2_behavior_tree bt.launch.py namespace:=amiga2 port:=12347
 
 `namespace` puts all three nodes under one robot, which is what a simulated
-fleet needs and what `sim_bringup.launch.py` passes. Two things make that work:
+fleet needs and what amiga-ros2-sim's `sim_bringup.launch.py` passes. Two
+things make that work:
 
   * The topic parameters default to *relative* names. A relative name resolves
     against the node's own namespace, so `mission/xml` is `/mission/xml` for an
