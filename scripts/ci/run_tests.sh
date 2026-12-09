@@ -11,7 +11,9 @@
 #   SKIP_ROSDEP=1   don't touch apt; assume dependencies are present
 #   SKIP_UNDERLAY=1 don't build BehaviorTree.ROS2; it is already on the path
 #   UNDERLAY_WS     where that underlay lives (default /opt/underlay_ws)
-#   PACKAGE_LIST    override the package list (default scripts/ci/packages.txt)
+#   PACKAGE_LIST    override the package list (default scripts/ci/packages.txt);
+#                   the sim and paper repos point this at their own list
+#   EXTRA_SKIP_KEYS more rosdep keys to skip, space-separated
 #   LINTERS         exclude (default) | only | include -- see below
 #   BUILD_BASE      colcon build dir (default build)
 #   INSTALL_BASE    colcon install dir (default install) -- `make ci-test`
@@ -34,7 +36,7 @@ UNDERLAY_WS="${UNDERLAY_WS:-/opt/underlay_ws}"
 # kortex_interfaces comes from the arm repo (arm.repos), which CI does not
 # import: the behaviour tree declares it so colcon builds it first when it is
 # there, and builds without the arm nodes when it is not.
-SKIP_KEYS="behaviortree_ros2 kortex_interfaces"
+SKIP_KEYS="behaviortree_ros2 kortex_interfaces ${EXTRA_SKIP_KEYS:-}"
 
 # Strip comments and blank lines; what's left is one package path per line.
 mapfile -t PACKAGE_PATHS < <(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$PACKAGE_LIST")
@@ -52,7 +54,7 @@ for path in "${PACKAGE_PATHS[@]}"; do
 done
 if (( ${#missing[@]} )); then
     echo "no package.xml in: ${missing[*]}" >&2
-    echo "submodules not checked out? try: git submodule update --init --recursive" >&2
+    echo "submodules or external/ repos not checked out? try: git submodule update --init --recursive, make deps-*" >&2
     exit 1
 fi
 
