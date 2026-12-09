@@ -49,10 +49,10 @@ make deps-sim            # Gazebo simulation (amiga-ros2-sim)
 make deps-coordination   # fleet coordination and its experiments (amiga-ros2-coordination)
 make deps-all            # all three
 ```
-Do this before building the image: the image installs the dependencies of
+Do this before building the image.
+The image installs the dependencies of
 every package in `external/`, and `colcon build` builds them with the rest of
-the workspace. Without the arm, the behavior tree builds without `SampleLeaf`,
-`HarvestFruit` and `MoveArmToPosition`.
+the workspace.
 
 3. Build the image:
 ```bash
@@ -70,7 +70,7 @@ make vnc
 You need Tailscale and [access to your Brain](https://amiga.farm-ng.com/docs/ssh/)
 from farm-ng's [support team](mailto:support@farm-ng.com).
 
-1. Set your Brain's address as each `host` in
+1. [*Optional*, if using Brain] Set your Brain's address as each `host` in
 `amiga_bridge/include/service_config.json`, and keep only the
 [services](https://amiga.farm-ng.com/docs/concepts/system_overview/) you want:
 ```json
