@@ -199,28 +199,19 @@ However, we also use RTK over IP provided by the Amiga and Nav2 works just fine.
 See [gpt-mission-planner](https://github.com/ucmercedrobotics/gpt-mission-planner) for more details on how to use LLMs to generate mission plans for the Amiga.
 This can be used natively with our BT.CPP implementation.
 
-### Fleet coordination and in-flight LLM replanning
-Once a mission is running, these in-tree packages take over from there:
-[`amiga_bt_replanning`](amiga_bt_replanning/README.md) (LLM agents that repair
-a plan in flight and gate it against the mission schema and ontology),
-[`amiga_lora`](amiga_lora/README.md) (the LoRa transport),
-[`amiga_ros2_comms`](amiga_ros2_comms/README.md) (a coordination message codec
-and a reliability layer for a multi-robot radio link),
-[`amiga_shedding_agents`](amiga_shedding_agents/README.md) (agents that decide
-what to do with work a robot cannot finish), and
-[`amiga_ros2_coordinator`](amiga_ros2_coordinator/README.md) (the contract-net
-auction that lets a fleet shed and absorb tasks). See
-[`amiga_ros2_coordinator/docs/coordinator.md`](amiga_ros2_coordinator/docs/coordinator.md)
-for how the pieces fit together end to end.
+### In-flight LLM replanning and fleet task shedding
+Once a mission is running,
+[`amiga_bt_replanning`](amiga_bt_replanning/README.md) repairs the plan in
+flight with an LLM and gates every repair against the mission schema and
+ontology. [`amiga_lora`](amiga_lora/README.md) is the LoRa transport between
+robots.
 
-To watch the whole pipeline run against a simulated fleet with a real LLM
-behind it — a real BT failure, local repair, an auction, and the winner
-splicing the task into its own plan:
-```bash
-export AGENT_MODEL=...
-export AGENT_API_BASE=...
-make llm-demo
-```
+Fleet task shedding — the coordination codec and reliability layer, the
+contract-net auction, and the agents that decide what to do with work a robot
+cannot finish — lives in its own repo,
+[amiga-task-shedding](https://github.com/ucmercedrobotics/amiga-task-shedding), with the experiments
+behind its paper. `make deps-paper` imports it into `external/`, where this
+workspace builds it; its README has the fleet simulation and the demos.
 
 ## Continuous Integration
 Reproduce a CI failure locally, in the same image, without pushing:

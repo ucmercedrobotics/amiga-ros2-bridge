@@ -48,13 +48,9 @@ make vlm                                    # or: ros2 run amiga_vlm_bridge vlm_
 make vlm-ask VLM_QUESTION="How many trees are in this row?"
 ```
 
-Usually you do not run it by hand: both agent launch files start one on
-`launch_vlm:=true`, wired to this robot's own camera and its own triage agent.
-
-```bash
-ros2 launch amiga_shedding_agents agents.launch.py launch_vlm:=true       # real robot
-make sim ROBOT_COUNT=3 AGENTS=true VLM=true                           # simulated fleet
-```
+Usually you do not run it by hand: the task-shedding agent launch files in
+[amiga-task-shedding](https://github.com/ucmercedrobotics/amiga-task-shedding) start one on `launch_vlm:=true`,
+wired to this robot's own camera and its own triage agent.
 
 ## Parameters
 
@@ -71,7 +67,7 @@ make sim ROBOT_COUNT=3 AGENTS=true VLM=true                           # simulate
 
 ## Who calls it
 
-The **triage agent** in [`amiga_shedding_agents`](../amiga_shedding_agents), when
+The **triage agent** in amiga-task-shedding's `amiga_shedding_agents`, when
 `use_vlm` is set. It calls once per behaviour-tree failure, at the moment the
 fault arrives, and both of its decisions reuse that one description rather than
 asking again.

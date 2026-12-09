@@ -6,7 +6,7 @@ ROS** — it describes framed opaque bytes over a UART and nothing else, so any
 project that needs a LoRa link can implement either end of it.
 
 The host side is implemented in
-[`amiga_ros2_comms/lora/framing.py`](../amiga_ros2_comms/lora/framing.py), which
+[`amiga_lora/framing.py`](../amiga_lora/framing.py), which
 has no ROS or platform imports for that reason. **Modem firmware lives in its
 own repo and is not managed here.** This document is the requirement it
 implements; everything under "Requirements on the modem" is normative.

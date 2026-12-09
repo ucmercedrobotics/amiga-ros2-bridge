@@ -7,10 +7,6 @@ MACHINE_NAME?=agx
 PORT:=12346
 LORA_PORT?=/dev/ttyUSB0
 LORA_ROBOTS?=robot1,robot2,robot3
-# This robot's fleet-unique coordination ID, 1..255. Two robots sharing one
-# silently dedup each other's traffic away, so it has no safe default and is
-# meant to be overridden per robot.
-NODE_ID?=1
 PAYLOAD:=true
 
 AGENT_MODEL?=hosted_vllm/openai/gpt-oss-120b
@@ -114,6 +110,12 @@ bash: udev
 deps:
 	rosdep install --from-paths . --ignore-src -r -y
 
+# The task-shedding stack and its experiments, from their own repo, into
+# external/ (ignored here). Build it with the rest of the workspace.
+deps-paper:
+	mkdir -p external
+	vcs import external < paper.repos
+
 clean:
 	rm -rf build/ install/ log/
 
@@ -137,10 +139,6 @@ lora:
 
 lora-sim:
 	ros2 launch amiga_lora lora_sim.launch.py robots:=${LORA_ROBOTS}
-
-coordinator:
-	ros2 launch amiga_ros2_coordinator coordinator.launch.py \
-		node_id:=${NODE_ID}
 
 # Exactly what .github/workflows/ci.yml runs, in the same image, so a red build
 # can be reproduced without pushing. Not the dev image: that one is 14-25 GB
@@ -211,82 +209,6 @@ sim:
 	ros2 launch amiga_ros2_gazebo sim_bringup.launch.py \
 		robot_count:=$(ROBOT_COUNT) \
 		spawn_person:=$(PERSON)
-
-# Spreading factor of the simulated radio, 6..12. Time on air doubles per step,
-# so this is the dial on how much coordination traffic the fleet can sustain.
-LORA_SF ?= 7
-# Set COORDINATION=false to bring up the robots without the radio layer.
-COORDINATION ?= true
-# AGENTS=true adds a full LLM stack per robot (world state, arbiter, mission
-# planner, triage, note). Needs AGENT_MODEL/AGENT_API_BASE set -- see
-# amiga_shedding_agents/README.md. It also switches the coordinators over to asking
-# those agents instead of their local stubs.
-AGENTS ?= false
-# VLM=true gives each robot a vlm_server, so its triage agent can ask what the
-# camera sees. Needs AGENTS=true, since triage is the only caller, and a vision
-# model on VLM_URL -- a different model and endpoint from AGENT_API_BASE, which
-# stays pointed at the agents' reasoning model.
-VLM ?= false
-
-# The simulated task-shedding fleet: `sim` plus a radio, a coordinator and,
-# with AGENTS=true, the agents, per robot.
-fleet-sim:
-	ros2 launch amiga_shedding_bringup fleet_sim.launch.py \
-		robot_count:=$(ROBOT_COUNT) \
-		launch_coordination:=$(COORDINATION) \
-		launch_agents:=$(AGENTS) \
-		launch_vlm:=$(VLM) \
-		vlm_url:=$(VLM_URL) \
-		spawn_person:=$(PERSON) \
-		lora_spreading_factor:=$(LORA_SF)
-
-# One command, one working demo: a simulated fleet, a real LLM behind both
-# reasoning points, and a real BT failure. Every robot runs a real mission with
-# real GPS/orchard data (the checked-in examples/*.bin payloads) and the full
-# 144-tree orchard; all the trees exist. What is broken is one robot's depth
-# camera, so it drives to its trees perfectly well and aborts for real only
-# when it tries to SAMPLE one -- the same "No point cloud available." the real
-# segmentation node logs. That fault is this robot's alone, so the work it
-# sheds is work a peer with a working camera can actually take, which is what
-# drives the pipeline: local LLM repair, arbiter rejection, budget exhausted,
-# triage escalation, a real auction among the still-healthy robots, and the
-# winner's LLM splicing the absorbed task into its own plan.
-# Nothing is hand-injected on a topic or service; see experiments/demo_llm_auction.sh
-# for the full explanation, the tmux layout, and why the fault has to be a
-# camera rather than a missing tree.
-# Needs AGENT_MODEL / AGENT_API_BASE set first (amiga_shedding_agents/README.md).
-llm-demo:
-	./experiments/demo_llm_auction.sh
-
-vlm-demo:
-	./experiments/demo_vlm_human.sh
-
-truck-demo:
-	OBSTRUCTION=truck ./experiments/demo_vlm_human.sh
-
-harvest-demo:
-	MISSION=harvest OBSTRUCTION=none ./experiments/demo_vlm_human.sh
-
-blinded-demo:
-	BLINDED=1 OBSTRUCTION=none ./experiments/demo_vlm_human.sh
-
-missing-tree-demo:
-	./experiments/demo_missing_tree.sh
-
-stuck-robot-demo:
-	./experiments/demo_stuck_robot.sh
-
-opportunistic-tree-demo:
-	./experiments/demo_opportunistic_tree.sh
-
-vlm-demo-stop:
-	./experiments/demo_vlm_human.sh stop
-
-# Ends a run completely. `tmux kill-session` alone does not: ros_gz_sim's
-# `ign gazebo` server outlives the launch that started it, and the orphans
-# accumulate until they starve the next run's Nav2 into never activating.
-llm-demo-stop:
-	./experiments/demo_llm_auction.sh stop
 
 kortex-home:
 	ros2 topic pub /joint_trajectory_controller/joint_trajectory trajectory_msgs/JointTrajectory "{ \

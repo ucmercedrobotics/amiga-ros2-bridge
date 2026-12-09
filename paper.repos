@@ -1,0 +1,7 @@
+# The task-shedding stack and the experiments behind its paper. Imported into
+# external/ by `make deps-paper`; it builds in this workspace and on this image.
+repositories:
+  amiga-task-shedding:
+    type: git
+    url: https://github.com/ucmercedrobotics/amiga-task-shedding.git
+    version: main

@@ -23,7 +23,7 @@ coordination layer is tested against in Gazebo is the code that ships.
 ## Running it
 
 ```sh
-ros2 launch amiga_ros2_comms lora_sim.launch.py robots:=robot1,robot2,robot3
+ros2 launch amiga_lora lora_sim.launch.py robots:=robot1,robot2,robot3
 ```
 
 That starts the medium and one bridge per robot, each namespaced by robot name,
@@ -33,8 +33,8 @@ If the robots' own bringup already launches their bridges, pass
 `bridges:=false` and point each bridge at its port:
 
 ```sh
-ros2 launch amiga_ros2_comms lora_sim.launch.py robots:=robot1,robot2 bridges:=false
-ros2 launch amiga_ros2_comms lora_bridge.launch.py serial_port:=/tmp/amiga_lora_sim/robot1
+ros2 launch amiga_lora lora_sim.launch.py robots:=robot1,robot2 bridges:=false
+ros2 launch amiga_lora lora_bridge.launch.py serial_port:=/tmp/amiga_lora_sim/robot1
 ```
 
 Launch order does not matter. A bridge whose port does not exist yet retries

@@ -23,10 +23,11 @@ Three parts, all pure, all here:
 
 1. **A taxonomy** (``FaultClass``). Eight classes of thing that goes wrong in
    an orchard row, derived from what this system can *do* about a fault
-   (the closed action union in ``amiga_ros2_coordinator.vocabulary.schema``
+   (the closed action union in amiga-task-shedding's
+   ``amiga_ros2_coordinator.vocabulary.schema``
    and the edit ladder in ``policy.replan``) and from the structured
    ``ReasonCode`` the wire already carries -- not from any scenario in
-   ``experiments/scenarios/registry.py``. Each class is one answer to "whose
+   that repo's ``experiments/scenarios/registry.py``. Each class is one answer to "whose
    problem is this, and will it still be a problem in ten minutes":
 
    =======================  =====================================================

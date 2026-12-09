@@ -12,7 +12,6 @@ amiga-ros2-nav/amiga_navigation_interfaces
 ros2-kortex-control/kortex_interfaces
 amiga_vlm/amiga_vlm_interfaces
 amiga_llm/amiga_llm_interfaces
-amiga_shedding_interfaces
 
 # The behaviour tree. Its one dependency without a humble debian,
 # behaviortree_ros2, is built from source by build_underlay.sh.
@@ -21,11 +20,8 @@ amiga_ros2_behavior_tree
 # Pure-Python nodes. Their unit tests fake the hardware (amiga_lora
 # talks to a virtual serial pair), so nothing here needs a device.
 amiga_lora
-amiga_ros2_comms
-amiga_ros2_coordinator
 amiga_ros2_bridge
 amiga_bt_replanning
-amiga_shedding_agents
 amiga_ros2_teleop
 amiga_ros2_oakd
 amiga_vlm/amiga_vlm_bridge
