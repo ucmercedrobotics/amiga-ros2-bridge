@@ -112,7 +112,7 @@ first:
 `make amiga` asks which parts to start (arm, CAN bus, Nav2 and the behavior
 tree) and runs each node in its own tmux window, for debugging.
 
-Some services, such as the Oak-D cameras, need exclusive use of the hardware.
+If using the Brain, some services, such as the Oak-D cameras, need exclusive use of the hardware.
 Stop the Amiga's default drivers with `bash ./scripts/stop_amiga_services.sh`.
 
 ## Packages
