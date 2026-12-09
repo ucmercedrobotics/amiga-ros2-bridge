@@ -41,20 +41,17 @@ Measured with the above on a Jetson Thor over Tailscale, on a 1280×720 Oak-D
 frame: ~1.5 s and ~400 prompt tokens, the image having been downsampled by the
 vision encoder long before the KV cache sees it.
 
-Then, with a camera publishing (`make oakd` on the robot, or `make sim`):
+Then, with a camera publishing (`make oakd` on the robot, or the simulation from
+[amiga-ros2-sim](https://github.com/ucmercedrobotics/amiga-ros2-sim)):
 
 ```bash
 make vlm                                    # or: ros2 run amiga_vlm_bridge vlm_server
 make vlm-ask VLM_QUESTION="How many trees are in this row?"
 ```
 
-Usually you do not run it by hand: both agent launch files start one on
-`launch_vlm:=true`, wired to this robot's own camera and its own triage agent.
-
-```bash
-ros2 launch amiga_ros2_agents agents.launch.py launch_vlm:=true       # real robot
-make sim ROBOT_COUNT=3 AGENTS=true VLM=true                           # simulated fleet
-```
+Usually you do not run it by hand: the coordination agent launch files in
+[amiga-ros2-coordination](https://github.com/ucmercedrobotics/amiga-ros2-coordination) start one on `launch_vlm:=true`,
+wired to this robot's own camera and its own triage agent.
 
 ## Parameters
 
@@ -71,7 +68,7 @@ make sim ROBOT_COUNT=3 AGENTS=true VLM=true                           # simulate
 
 ## Who calls it
 
-The **triage agent** in [`amiga_ros2_agents`](../amiga_ros2_agents), when
+The **triage agent** in amiga-ros2-coordination's `amiga_coordination_agents`, when
 `use_vlm` is set. It calls once per behaviour-tree failure, at the moment the
 fault arrives, and both of its decisions reuse that one description rather than
 asking again.

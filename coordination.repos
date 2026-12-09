@@ -1,0 +1,9 @@
+# Fleet coordination: the auction, the radio codec and reliability layer, the
+# triage and note agents, and the experiments behind the task-shedding paper.
+# Imported into external/ by `make deps-coordination`; it builds in this
+# workspace and on this image.
+repositories:
+  amiga-ros2-coordination:
+    type: git
+    url: https://github.com/ucmercedrobotics/amiga-ros2-coordination.git
+    version: main

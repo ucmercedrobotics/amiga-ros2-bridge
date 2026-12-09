@@ -13,72 +13,67 @@
 
 ## Overview
 
-The Amiga-ROS2 bridge, currently supported for ROS2 Humble, interfaces with the
-[Amiga gRPC services](https://github.com/farm-ng/farm-ng-amiga) to:
-
-- Stream data from the Amiga brain services
-- Control the Amiga using the available vehicle control APIs.
-
-Using this bridge with the amiga requires an Amiga OS `v2.3.x`.
+A ROS2 Humble bridge to the [Amiga gRPC services](https://github.com/farm-ng/farm-ng-amiga):
+it streams data from the Amiga brain and controls the Amiga through its vehicle
+control APIs. It requires Amiga OS `v2.3.x`.
 
 > [!Note]
-> * For ROS Noetic bridge on Amiga brains running Amiga OS `v2.3.x`, please refer to
-> [github.com/farm-ng/amiga-ros-bridge](https://github.com/farm-ng/amiga-ros-bridge-v1).
->
-> * For ROS Noetic bridge on Amiga brains running Amiga OS `v1.x`, please refer to
-> [github.com/farm-ng/amiga-ros-bridge-v1](https://github.com/farm-ng/amiga-ros-bridge-v1).
+> For a ROS Noetic bridge, see [farm-ng/amiga-ros-bridge](https://github.com/farm-ng/amiga-ros-bridge)
+> (Amiga OS `v2.3.x`) or [farm-ng/amiga-ros-bridge-v1](https://github.com/farm-ng/amiga-ros-bridge-v1)
+> (Amiga OS `v1.x`).
 
-To setup the environment, you'll be working in Docker on your local machine. It will communicate to the Amiga via Tailscale using gRPC, just like any of our [ADK Brain examples](https://amiga.farm-ng.com/docs/examples/examples-index#brain-adk-examples).
+Everything runs in Docker, on your own machine or on the Amiga. The container
+talks to the Amiga over Tailscale using gRPC, like farm-ng's
+[ADK Brain examples](https://amiga.farm-ng.com/docs/examples/examples-index#brain-adk-examples).
 
-Even though this repo is a collaboration between [farm-ng](https://www.github.com/orgs/farm-ng) and [Robotics@UC Merced](https://github.com/ucmercedrobotics), this is **NOT** an official release from farm-ng and, therefore, we can't guarantee support or long term compatibility. That said, we will do everything possible to help you use it. For suggestions, questions, or concerns, raise an issue [here](https://github.com/ucmercedrobotics/amiga-ros2-bridge/issues/new).
-
-Collaboration and PRs are welcome and will be evaluated by UC Merced and Farm-ng teams on regular basis.
-
-## How to set up the node (needed only one time):
+This repo is a collaboration between [farm-ng](https://www.github.com/orgs/farm-ng) and
+[Robotics@UC Merced](https://github.com/ucmercedrobotics), but it is **NOT** an
+official farm-ng release, so we can't guarantee support or long-term
+compatibility. Questions and PRs are welcome:
+[open an issue](https://github.com/ucmercedrobotics/amiga-ros2-bridge/issues/new).
 
 ## Installation
 
-1. Clone this repo and open the directory:
+1. Clone the repo, its submodules, and the nav stack's dependencies:
 ```bash
 git clone https://github.com/ucmercedrobotics/amiga-ros2-bridge.git
 cd amiga-ros2-bridge
-```
-
-2. Clone submodules and other repos
-```bash
 git submodule update --init --recursive
-cd amiga-ros2-nav
-vcs import < nav.repos
-cd ..
+(cd amiga-ros2-nav && vcs import < nav.repos)
 ```
-Note, this bridge works even if you're not using Nav2! We've added support for Nav2 assuming you are using a UBlox module.
-We use a UBlox RTK Zed-F9P module to get RTK corrections from a base station instead of using NTRIP over IP as is provided from FarmNG on the Amiga.
 
-3. After, build your ROS2 container. Note you can run either on your own machine because of gRPC or directly on the Amiga:
+2. Import the optional repos you need into `external/`:
+```bash
+make deps-arm            # Kinova arm (ros2-kortex-control)
+make deps-sim            # Gazebo simulation (amiga-ros2-sim)
+make deps-coordination   # fleet coordination and its experiments (amiga-ros2-coordination)
+make deps-all            # all three
+```
+Do this before building the image.
+The image installs the dependencies of
+every package in `external/`, and `colcon build` builds them with the rest of
+the workspace.
 
-Build the image with:
+3. Build the image:
 ```bash
 make build-image
 ```
 
-4. [Optional, for application requiring GUIs] Next, standup the noVNC container to forward X11 to your web browser.
-
-To run the container,
+4. Optional, for GUIs: run noVNC on the same machine as the bridge, then open
+`http://localhost:8080/vnc.html` (or `http://{IP}:8080/vnc.html` if remote):
 ```bash
 make vnc
 ```
-Be sure to run this on the same machine you're running your ROS2 bridge on.
 
-You can view the noVNC page at `http://localhost:8080/vnc.html` if ran locally, or `http://{IP}:8080/vnc.html` if the image is remote.
+## Running
 
-## Execution (every time you start the node):
+You need Tailscale and [access to your Brain](https://amiga.farm-ng.com/docs/ssh/)
+from farm-ng's [support team](mailto:support@farm-ng.com).
 
-5. Configure and spin up your Docker container:
-
-This step assumes you have installed Tailscale and properly [configured your access](https://amiga.farm-ng.com/docs/ssh/) to the Brain with farm-ng's [support team](mailto:support@farm-ng.com).
-
-Check which [services/streams](https://amiga.farm-ng.com/docs/concepts/system_overview/) you want to see and/or control at `amiga-ros2-bridge/include/service_config.json`. Make sure you update your Brains addresses on each `host`:
-```bash
+1. [*Optional*, if using Brain] Set your Brain's address as each `host` in
+`amiga_bridge/include/service_config.json`, and keep only the
+[services](https://amiga.farm-ng.com/docs/concepts/system_overview/) you want:
+```json
 {
     "configs": [
         {
@@ -89,200 +84,66 @@ Check which [services/streams](https://amiga.farm-ng.com/docs/concepts/system_ov
         ...
 ```
 
-6. Finally, standup the container and connect to it:
-
+2. Start the container and build:
 ```bash
-make bash
-```
-
-You should now be inside the container, and the terminal will show something like:
-```bash
-root@docker-desktop:/amiga_ros2_bridge#
-```
-
-Once inside, build ROS2 packages,
-```bash
+make bash          # starts the container, in /amiga-ros2-bridge
 colcon build
 source install/setup.bash
 ```
+Open more shells in the same container with `make shell`.
 
-> [!Note]
-> Feel free to modify Makefile to change your container's startup command based
-> on what you need adding port forwarding, displays, different volumes, etc.
-
-7. Expose your Amiga gRPC servers as ROS2 topics:
-
+3. Expose the Amiga's gRPC streams as ROS2 topics:
 ```bash
 make amiga-streams
 ```
 
-You should see confirmation of the topics exposed:
-```bash
-...
-[amiga_streams-1] [INFO] [1743180979.278455758] [amiga_streams]: Subscribing to farm-ng topic: /oak0/left and publishing on ROS topic: /oak0/left
-...
-```
-
-## Examples
-
-You should now be able to interact with the services from your ROS2 container. An example is to allow twist commands to drive the Amiga:
-
-1. Open a new terminal, connect to the container with a shell:
-
-```bash
-make shell
-```
-> Note, please use `make shell` after you've used `make bash` to create the container instance.
-> This command will attach you to the current environment instead of creating a completely new one.
-> See `Makefile` for more details.
-
-2. Now run the twist converter:
-
-```bash
-make twist
-```
-
-This will listen on topic `/cmd_vel` from standard ROS2 velocity commands and convert them to Amiga specific CANbus velocity commands.
-
-Prior to running anything using ROS2, make sure you activate auto control as seen in the image below.
+4. Drive it. `make twist` converts `/cmd_vel` into Amiga CAN bus commands, and
+`make joy` drives from a controller on `/dev/input/js0` (usually a PS4
+controller paired with `bluetoothctl`). Switch the dashboard to auto control
+first:
 
 ![dashboard in auto page](https://github.com/farm-ng/amiga-dev-kit/assets/133177230/9a8dcddf-cb5d-4e3c-95e0-0224f521ae6d)
 
 > ⚠️ Make sure it is safe to move the robot without physically controlling it! ⚠️
 
-3. Control remotely:
+### Full autonomy stack
 
-```bash
-make joy
-```
+`make bringup` launches the bridge, Oak-D cameras, URDF, localization and Nav2.
+`make amiga` asks which parts to start (arm, CAN bus, Nav2 and the behavior
+tree) and runs each node in its own tmux window, for debugging.
 
-This defaults to a controller mapped to `/dev/input/js0`.
-This default file descriptor is usually a PS4 controller.
-You can connect your own contoller via `bluetoothctl`.
+Some services, such as the Oak-D cameras, need exclusive use of the hardware.
+Stop the Amiga's default drivers with `bash ./scripts/stop_amiga_services.sh`.
 
-## Current Support
+## Packages
 
-### Kinova Kortex
-If you're using the Kinova as an attachment to your Amiga, see https://github.com/ucmercedrobotics/ros2-kortex-control.
+- `amiga_bridge`: the gRPC bridge (`make amiga-streams`, `make twist`).
+- `amiga_teleop`: joystick teleop (`make joy`).
+- `amiga_oakd`: Oak-D drivers with IMU (`make oakd`); cameras are configured in `amiga_oakd/config/amiga_cameras.yaml`.
+- `amiga_description`: the URDF (`make description`).
+- `amiga-ros2-nav`: localization and Nav2, for UBlox RTK or the Amiga's RTK over IP (`make localization`). See its [README](amiga-ros2-nav/README.md).
+- `amiga_behavior_tree`: runs [BT.CPP](https://www.behaviortree.dev/) XML missions (`make mission-interface`). See its [README](amiga_behavior_tree/README.md).
+- `amiga_bt_replanning`: repairs a running mission with an LLM, checked against the mission schema. See its [README](amiga_bt_replanning/README.md).
+- `amiga_llm`: an LLM behind one service, `/llm/ask` (`make llm`, `make llm-ask`).
+- `amiga_vlm`: a VLM over a camera topic (`make vlm`, `make vlm-ask`). See its [README](amiga_vlm/README.md).
+- `amiga_lora`: LoRa radio transport between robots (`make lora`, or `make lora-sim` without radios). See its [README](amiga_lora/README.md).
+- `amiga_interfaces`: shared messages and services.
 
-### Luxonis Oak-D
-Using the onboard Oak-D cameras or your own, you can configure them to stream using ROS2 drivers.
-The below command will execute the DepthAI provided ROS2 drivers (including 9-axis IMU support).
-```bash
-make oakd
-```
+Related repos:
+- [gpt-mission-planner](https://github.com/ucmercedrobotics/gpt-mission-planner): our LLM mission planner; its plans run on `amiga_behavior_tree`.
+- [ros2-kortex-control](https://github.com/ucmercedrobotics/ros2-kortex-control): the Kinova arm (`make deps-arm`).
+- [amiga-ros2-sim](https://github.com/ucmercedrobotics/amiga-ros2-sim): Gazebo simulation of this stack (`make deps-sim`).
+- [amiga-ros2-coordination](https://github.com/ucmercedrobotics/amiga-ros2-coordination): fleet coordination, its fleet simulation and its experiments (`make deps-coordination`).
 
-To edit the config to match your cameras, edit `amiga_ros2_oakd/config/amiga_cameras.yaml` prior to running the ROS2 drivers.
+Foxglove: `make foxglove` serves on port `8766`, because farm-ng's bridge uses `8765`.
 
-### BT.CPP
-This repo supports mission command and control via [BT.CPP](https://www.behaviortree.dev/) XML.
-We have an example behavior tree in `amiga_ros2_behavior_tree`, which can be adapted to fit your own robot configuration.
+## Development
 
-See [amiga_ros_behavior_tree](amiga_ros2_behavior_tree/README.md) for examples.
-
-### Foxglove
-
-1. Inside the docker container, run the foxglove node (Farm-ng uses port `8765` for their foxglove bridge, so we use `8766` by default),
-```bash
-make foxglove
-```
-
-2. Follow instructions [here](https://docs.foxglove.dev/docs/connecting-to-data/frameworks/ros2) to open foxglove
-
-### Nav2
-While we use our own UBlox RTK module in order to support Nav2 related ROS2 nodes, this can be adapted to model any configuration.
-See [our Nav2 repo](https://github.com/ucmercedrobotics/amiga-ros2-nav/tree/main) for more details.
-
-However, we also use RTK over IP provided by the Amiga and Nav2 works just fine. Just make sure that you provide the correct topic into the Nav2 stack.
-
-### LLM Planning
-See [gpt-mission-planner](https://github.com/ucmercedrobotics/gpt-mission-planner) for more details on how to use LLMs to generate mission plans for the Amiga.
-This can be used natively with our BT.CPP implementation.
-
-### Fleet coordination and in-flight LLM replanning
-Once a mission is running, three in-tree packages take over from there:
-[`amiga_ros2_comms`](amiga_ros2_comms/README.md) (LoRa transport, a coordination
-message codec, and a reliability layer for a multi-robot radio link),
-[`amiga_ros2_agents`](amiga_ros2_agents/README.md) (LLM agents that repair a
-plan in flight, gate it against the mission schema and ontology, and decide
-what to do with work a robot cannot finish), and
-[`amiga_ros2_coordinator`](amiga_ros2_coordinator/README.md) (the contract-net
-auction that lets a fleet shed and absorb tasks). See
-[`amiga_ros2_coordinator/docs/coordinator.md`](amiga_ros2_coordinator/docs/coordinator.md)
-for how the pieces fit together end to end.
-
-To watch the whole pipeline run against a simulated fleet with a real LLM
-behind it — a real BT failure, local repair, an auction, and the winner
-splicing the task into its own plan:
-```bash
-export AGENT_MODEL=...
-export AGENT_API_BASE=...
-make llm-demo
-```
-
-## Continuous Integration
-Reproduce a CI failure locally, in the same image, without pushing:
-
+`make repo-init` installs the pre-commit hooks. To reproduce CI locally, in the same image:
 ```bash
 make ci-test   # what gates main
-make ci-lint   # ament copyright/flake8/pep257, reported but not gating
+make ci-lint   # ament copyright/flake8/pep257, advisory
 ```
-
-The ament linters are advisory for now because they fail on code that predates the pipeline. Once the
-packages in `scripts/ci/packages.txt` are clean, set `LINTERS=include` on the build step in `ci.yml` and
-drop the separate advisory step.
-
-## Stopping Services
-Many services, such as the Oak-D cameras, require the exclusive use of the hardware.
-You may also see it fit to use this
-To disable default Amiga drivers, use the following command:
-```bash
-bash ./scripts/stop_amiga_services.sh
-```
-
-## Autonomous Pipeline
-
-We provide two ways of bringing up the autonomy stack:
-
-1. shell script that spawns all nodes inside tmux for debugging:
-```bash
-bash ./scripts/bringup_amiga_tmux.sh
-```
-
-2. Master launch file for deployment:
-
-Start the container,
-```bash
-make bash
-```
-
-Once inside, bring up the nodes,
-```bash
-make bringup
-```
-
-This will spawn the Amiga-ROS2 bridge, Oakd cameras, URDF descriptions, localization stack, and nav2 stack.
-
-## Gazebo Simulation
-
-Run the whole autonomy stack without a robot. Only the hardware layer is swapped for Gazebo plus shims;
-everything above it (URDF, localization, Nav2, behavior trees, arm control) is the same as on the Amiga.
-
-Start the container,
-```bash
-make bash
-```
-
-Once inside, load the sim:
-```bash
-make sim
-```
-
-This launches the orchard world in `amiga_ros2_gazebo/worlds/orchard_nbv.sdf` with the Amiga spawned in it.
-To see the GUI, use [noVNC](#installation) (`make vnc`). On a machine without a display, run headless instead:
-```bash
-ros2 launch amiga_ros2_gazebo sim_bringup.launch.py headless:=true
-```
-
-Stacks can be toggled off with `launch_nav:=false`, `launch_arm:=false`, `launch_bt:=false`, or
-`launch_helpers:=false`, and a different world with `world:=/path/to/world.sdf`.
+The ament linters are advisory until the packages in `scripts/ci/packages.txt`
+pass them; then set `LINTERS=include` on the build step in `ci.yml` and drop
+the advisory step.

@@ -7,10 +7,6 @@ MACHINE_NAME?=agx
 PORT:=12346
 LORA_PORT?=/dev/ttyUSB0
 LORA_ROBOTS?=robot1,robot2,robot3
-# This robot's fleet-unique coordination ID, 1..255. Two robots sharing one
-# silently dedup each other's traffic away, so it has no safe default and is
-# meant to be overridden per robot.
-NODE_ID?=1
 PAYLOAD:=true
 
 AGENT_MODEL?=hosted_vllm/openai/gpt-oss-120b
@@ -77,9 +73,16 @@ shell:
 	CONTAINER_PS=$(shell docker ps -q --filter ancestor=${IMAGE}:${IMAGE_TAG} --filter status=running | head -n1) && \
 	docker exec -it $${CONTAINER_PS} bash
 
+# The package.xml of every package the image's rosdep should cover: the core,
+# and the sim and coordination repos when deps-sim / deps-coordination have
+# imported them.
+# The arm's dependencies are already in the base image. Rebuilt from scratch
+# so a package that has moved or gone leaves nothing behind.
 manifest:
+	rm -rf manifests
 	mkdir -p manifests
-	rsync -av --include '*/' --include 'package.xml' --exclude '*' amiga* manifests/
+	rsync -a --include '*/' --include 'package.xml' --exclude '*' \
+		amiga* $(wildcard external/amiga-*) manifests/
 
 build-image: manifest
 	docker build --platform ${PLATFORM} . -t ${IMAGE}:${IMAGE_TAG} --target base --build-arg BASE_IMAGE=${BASE_IMAGE}
@@ -111,8 +114,31 @@ bash: udev
 	-e VLM_URL=${VLM_URL} \
 	${IMAGE}:${IMAGE_TAG} bash
 
+# System dependencies of everything in the workspace, external/ included, so
+# run it again after any deps-* below.
 deps:
 	rosdep install --from-paths . --ignore-src -r -y
+
+# Optional repos, each imported into external/ (ignored here) and built with
+# the rest of the workspace. Re-running one updates its checkout.
+#   deps-arm    the Kinova arm (ros2-kortex-control)
+#   deps-sim    the Gazebo simulation (amiga-ros2-sim); its arm needs deps-arm
+#   deps-coordination
+#               fleet coordination and the task-shedding experiments
+#               (amiga-ros2-coordination); its fleet simulation needs deps-sim
+deps-arm:
+	mkdir -p external
+	vcs import --recursive external < arm.repos
+
+deps-sim:
+	mkdir -p external
+	vcs import --recursive external < sim.repos
+
+deps-coordination:
+	mkdir -p external
+	vcs import --recursive external < coordination.repos
+
+deps-all: deps-arm deps-sim deps-coordination
 
 clean:
 	rm -rf build/ install/ log/
@@ -121,26 +147,22 @@ bringup:
 	ros2 launch amiga_bringup brain_bringup.launch.py
 
 amiga-streams:
-	ros2 launch amiga_ros2_bridge amiga_streams.launch.py
+	ros2 launch amiga_bridge amiga_streams.launch.py
 
 twist:
-	ros2 launch amiga_ros2_bridge twist_control.launch.py
+	ros2 launch amiga_bridge twist_control.launch.py
 
 joy:
-	ros2 launch amiga_ros2_teleop joy.launch.py
+	ros2 launch amiga_teleop joy.launch.py
 
 foxglove:
 	ros2 launch foxglove_bridge foxglove_bridge_launch.xml port:=8766
 
 lora:
-	ros2 launch amiga_ros2_comms lora_bridge.launch.py serial_port:=${LORA_PORT}
+	ros2 launch amiga_lora lora_bridge.launch.py serial_port:=${LORA_PORT}
 
 lora-sim:
-	ros2 launch amiga_ros2_comms lora_sim.launch.py robots:=${LORA_ROBOTS}
-
-coordinator:
-	ros2 launch amiga_ros2_coordinator coordinator.launch.py \
-		node_id:=${NODE_ID}
+	ros2 launch amiga_lora lora_sim.launch.py robots:=${LORA_ROBOTS}
 
 # Exactly what .github/workflows/ci.yml runs, in the same image, so a red build
 # can be reproduced without pushing. Not the dev image: that one is 14-25 GB
@@ -162,7 +184,18 @@ ci-lint:
 	${CI_RUN} -e LINTERS=only ${CI_IMAGE} ./scripts/ci/run_tests.sh
 
 oakd:
-	ros2 launch amiga_ros2_oakd amiga_cameras.launch.py
+	ros2 launch amiga_oakd amiga_cameras.launch.py
+
+# The model every agent reasons with, as one service (/llm/ask). Model and
+# endpoint come from AGENT_MODEL / AGENT_API_BASE above.
+LLM_QUESTION ?= Say hello in five words.
+llm:
+	ros2 run amiga_llm_bridge llm_server --ros-args \
+		-p model:=${AGENT_MODEL} \
+		-p api_base:=${AGENT_API_BASE}
+
+llm-ask:
+	ros2 service call /llm/ask amiga_llm_interfaces/srv/LlmAsk "{system: 'You are a helpful assistant.', user: '${LLM_QUESTION}'}"
 
 VLM_IMAGE_TOPIC ?= /oak0/rgb/image_raw
 # VLM_URL is defined once at the top of this file, with the other two model
@@ -183,92 +216,16 @@ vlm-ask:
 	ros2 service call /vlm/ask amiga_vlm_interfaces/srv/VlmAsk "{question: '${VLM_QUESTION}'}"
 
 description:
-	ros2 launch amiga_ros2_description urdf.launch.py
+	ros2 launch amiga_description urdf.launch.py
 
 localization:
 	ros2 launch amiga_localization bringup.launch.py
 
 mission-interface:
-	ros2 run amiga_ros2_behavior_tree bt_runner --ros-args -p mission_port:=${PORT} -p mission_payload_length_included:=${PAYLOAD}
+	ros2 run amiga_behavior_tree bt_runner --ros-args -p mission_port:=${PORT} -p mission_payload_length_included:=${PAYLOAD}
 
 amiga:
 	./scripts/bringup_amiga_tmux.sh
-
-ROBOT_COUNT ?= 3
-# Spreading factor of the simulated radio, 6..12. Time on air doubles per step,
-# so this is the dial on how much coordination traffic the fleet can sustain.
-LORA_SF ?= 7
-# Set COORDINATION=false to bring up the robots without the radio layer.
-COORDINATION ?= true
-# AGENTS=true adds a full LLM stack per robot (world state, arbiter, mission
-# planner, triage, note). Needs AGENT_MODEL/AGENT_API_BASE set -- see
-# amiga_ros2_agents/README.md. It also switches the coordinators over to asking
-# those agents instead of their local stubs.
-AGENTS ?= false
-# VLM=true gives each robot a vlm_server, so its triage agent can ask what the
-# camera sees. Needs AGENTS=true, since triage is the only caller, and a vision
-# model on VLM_URL -- a different model and endpoint from AGENT_API_BASE, which
-# stays pointed at the agents' reasoning model.
-VLM ?= false
-
-PERSON ?= 20
-sim:
-	ros2 launch amiga_ros2_gazebo sim_bringup.launch.py \
-		robot_count:=$(ROBOT_COUNT) \
-		launch_coordination:=$(COORDINATION) \
-		launch_agents:=$(AGENTS) \
-		launch_vlm:=$(VLM) \
-		vlm_url:=$(VLM_URL) \
-		spawn_person:=$(PERSON) \
-		lora_spreading_factor:=$(LORA_SF)
-
-# One command, one working demo: a simulated fleet, a real LLM behind both
-# reasoning points, and a real BT failure. Every robot runs a real mission with
-# real GPS/orchard data (the checked-in examples/*.bin payloads) and the full
-# 144-tree orchard; all the trees exist. What is broken is one robot's depth
-# camera, so it drives to its trees perfectly well and aborts for real only
-# when it tries to SAMPLE one -- the same "No point cloud available." the real
-# segmentation node logs. That fault is this robot's alone, so the work it
-# sheds is work a peer with a working camera can actually take, which is what
-# drives the pipeline: local LLM repair, arbiter rejection, budget exhausted,
-# triage escalation, a real auction among the still-healthy robots, and the
-# winner's LLM splicing the absorbed task into its own plan.
-# Nothing is hand-injected on a topic or service; see scripts/demo_llm_auction.sh
-# for the full explanation, the tmux layout, and why the fault has to be a
-# camera rather than a missing tree.
-# Needs AGENT_MODEL / AGENT_API_BASE set first (amiga_ros2_agents/README.md).
-llm-demo:
-	./scripts/demo_llm_auction.sh
-
-vlm-demo:
-	./scripts/demo_vlm_human.sh
-
-truck-demo:
-	OBSTRUCTION=truck ./scripts/demo_vlm_human.sh
-
-harvest-demo:
-	MISSION=harvest OBSTRUCTION=none ./scripts/demo_vlm_human.sh
-
-blinded-demo:
-	BLINDED=1 OBSTRUCTION=none ./scripts/demo_vlm_human.sh
-
-missing-tree-demo:
-	./scripts/demo_missing_tree.sh
-
-stuck-robot-demo:
-	./scripts/demo_stuck_robot.sh
-
-opportunistic-tree-demo:
-	./scripts/demo_opportunistic_tree.sh
-
-vlm-demo-stop:
-	./scripts/demo_vlm_human.sh stop
-
-# Ends a run completely. `tmux kill-session` alone does not: ros_gz_sim's
-# `ign gazebo` server outlives the launch that started it, and the orphans
-# accumulate until they starve the next run's Nav2 into never activating.
-llm-demo-stop:
-	./scripts/demo_llm_auction.sh stop
 
 kortex-home:
 	ros2 topic pub /joint_trajectory_controller/joint_trajectory trajectory_msgs/JointTrajectory "{ \

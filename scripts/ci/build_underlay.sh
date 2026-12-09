@@ -2,7 +2,7 @@
 # Build the dependencies that have no humble apt package into an underlay, so
 # run_tests.sh can source it before building the workspace.
 #
-# Today that is only BehaviorTree.ROS2: amiga_ros2_behavior_tree does
+# Today that is only BehaviorTree.ROS2: amiga_behavior_tree does
 # find_package(behaviortree_ros2), and only behaviortree_cpp is released as a
 # humble debian. This is the same source build the dev image does in the
 # Dockerfile, with two differences that matter for CI:

@@ -18,7 +18,8 @@
 bool removing
 
 # The task, in the coordinator's terms. Bit indices for required_capabilities
-# are amiga_ros2_comms codec.Capability; target_kind is codec.TargetKind:
+# are amiga_bt_replanning mission.vocabulary.Capability; target_kind is
+# mission.vocabulary.TargetKind:
 #   0 NONE   nowhere of its own      1 TREE   target_a is a tree index
 #   2 AISLE  target_a is an aisle    3 GPS    target_a/b are lat/lon x 1e7
 uint16 task_id

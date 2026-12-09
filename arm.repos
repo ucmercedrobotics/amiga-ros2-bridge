@@ -1,0 +1,8 @@
+# The Kinova arm: its interfaces, motion and vision nodes. Imported into
+# external/ by `make deps-arm`. Without it the behaviour tree builds without
+# SampleLeaf, HarvestFruit and MoveArmToPosition.
+repositories:
+  ros2-kortex-control:
+    type: git
+    url: https://github.com/ucmercedrobotics/ros2-kortex-control.git
+    version: main
