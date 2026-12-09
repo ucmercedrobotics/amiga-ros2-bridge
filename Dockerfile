@@ -4,7 +4,7 @@ ARG BASE_IMAGE=ghcr.io/sloretz/ros:${ROS_DISTRO}-desktop-full-2025-12-07
 FROM ${BASE_IMAGE} AS base
 
 ARG WORKSPACE_ROOT="/amiga-ros2-bridge"
-ARG PACKAGE_NAME="amiga_ros2_bridge"
+ARG PACKAGE_NAME="amiga_bridge"
 ARG MACHINE_NAME="agx"
 
 # any utilities you want

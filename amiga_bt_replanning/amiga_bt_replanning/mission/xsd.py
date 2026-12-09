@@ -4,7 +4,7 @@ xsd.py
 BT.CPP mission schema loading, shared by the arbiter and the mission planner.
 
 Both agents validate mission XML against the *same* schema the BT executor uses —
-`amiga_ros2_behavior_tree`'s installed `schemas/amiga_btcpp.xsd` — so the schema
+`amiga_behavior_tree`'s installed `schemas/amiga_btcpp.xsd` — so the schema
 is a single source of truth rather than a copy that can drift.
 
 Env vars:
@@ -25,9 +25,9 @@ def resolve_path(logger) -> str:
     if AMIGA_XSD_PATH:
         return AMIGA_XSD_PATH
     try:
-        share_dir = get_package_share_directory("amiga_ros2_behavior_tree")
+        share_dir = get_package_share_directory("amiga_behavior_tree")
     except Exception as exc:
-        logger.error(f"Could not resolve amiga_ros2_behavior_tree share dir: {exc}")
+        logger.error(f"Could not resolve amiga_behavior_tree share dir: {exc}")
         return ""
     return os.path.join(share_dir, "schemas", "amiga_btcpp.xsd")
 

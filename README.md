@@ -107,7 +107,7 @@ make bash
 
 You should now be inside the container, and the terminal will show something like:
 ```bash
-root@docker-desktop:/amiga_ros2_bridge#
+root@docker-desktop:/amiga_bridge#
 ```
 
 Once inside, build ROS2 packages,
@@ -183,13 +183,13 @@ The below command will execute the DepthAI provided ROS2 drivers (including 9-ax
 make oakd
 ```
 
-To edit the config to match your cameras, edit `amiga_ros2_oakd/config/amiga_cameras.yaml` prior to running the ROS2 drivers.
+To edit the config to match your cameras, edit `amiga_oakd/config/amiga_cameras.yaml` prior to running the ROS2 drivers.
 
 ### BT.CPP
 This repo supports mission command and control via [BT.CPP](https://www.behaviortree.dev/) XML.
-We have an example behavior tree in `amiga_ros2_behavior_tree`, which can be adapted to fit your own robot configuration.
+We have an example behavior tree in `amiga_behavior_tree`, which can be adapted to fit your own robot configuration.
 
-See [amiga_ros_behavior_tree](amiga_ros2_behavior_tree/README.md) for examples.
+See [amiga_ros_behavior_tree](amiga_behavior_tree/README.md) for examples.
 
 ### Foxglove
 

@@ -145,13 +145,13 @@ bringup:
 	ros2 launch amiga_bringup brain_bringup.launch.py
 
 amiga-streams:
-	ros2 launch amiga_ros2_bridge amiga_streams.launch.py
+	ros2 launch amiga_bridge amiga_streams.launch.py
 
 twist:
-	ros2 launch amiga_ros2_bridge twist_control.launch.py
+	ros2 launch amiga_bridge twist_control.launch.py
 
 joy:
-	ros2 launch amiga_ros2_teleop joy.launch.py
+	ros2 launch amiga_teleop joy.launch.py
 
 foxglove:
 	ros2 launch foxglove_bridge foxglove_bridge_launch.xml port:=8766
@@ -182,7 +182,7 @@ ci-lint:
 	${CI_RUN} -e LINTERS=only ${CI_IMAGE} ./scripts/ci/run_tests.sh
 
 oakd:
-	ros2 launch amiga_ros2_oakd amiga_cameras.launch.py
+	ros2 launch amiga_oakd amiga_cameras.launch.py
 
 # The model every agent reasons with, as one service (/llm/ask). Model and
 # endpoint come from AGENT_MODEL / AGENT_API_BASE above.
@@ -214,13 +214,13 @@ vlm-ask:
 	ros2 service call /vlm/ask amiga_vlm_interfaces/srv/VlmAsk "{question: '${VLM_QUESTION}'}"
 
 description:
-	ros2 launch amiga_ros2_description urdf.launch.py
+	ros2 launch amiga_description urdf.launch.py
 
 localization:
 	ros2 launch amiga_localization bringup.launch.py
 
 mission-interface:
-	ros2 run amiga_ros2_behavior_tree bt_runner --ros-args -p mission_port:=${PORT} -p mission_payload_length_included:=${PAYLOAD}
+	ros2 run amiga_behavior_tree bt_runner --ros-args -p mission_port:=${PORT} -p mission_payload_length_included:=${PAYLOAD}
 
 amiga:
 	./scripts/bringup_amiga_tmux.sh

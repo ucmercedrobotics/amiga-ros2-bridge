@@ -30,7 +30,7 @@ unit-tests without ROS. `test/test_layering.py` enforces these rules.
 | `runtime/policy.py` | `AGENT_POLICY` selection and the no-model replan, viability and permanence rules. |
 | `runtime/taxonomy.py` | The fault taxonomy, `classify`, and the per-class replan ladders. |
 | `mission/vocabulary.py` | `Capability`, `Target`, `ReasonCode`, task id and priority ranges. |
-| `mission/xsd.py` | Loads the BT.CPP mission schema from `amiga_ros2_behavior_tree`. |
+| `mission/xsd.py` | Loads the BT.CPP mission schema from `amiga_behavior_tree`. |
 | `mission/mission_tasks.py` | Turns plan XML into task records and back. |
 | `replanning/mission_planner_node.py` | **Mission planner**: makes a minimal edit to the XML plan when a node fails. |
 | `replanning/arbiter_node.py` | **Arbiter**: checks candidate edits; the only publisher of `/mission/xml`. |
@@ -52,7 +52,7 @@ unit-tests without ROS. `test/test_layering.py` enforces these rules.
 ```
 
 `bt_runner` publishes `/bt/status_change` (see `FaultReporter` in
-`amiga_ros2_behavior_tree`). The planner reads the fault, the `/rosout` lines
+`amiga_behavior_tree`). The planner reads the fault, the `/rosout` lines
 around it and its `/world_state` window, and proposes a candidate plan. The
 arbiter accepts it (publishes it on `/mission/xml`), rejects it (the planner
 retries with the reason), or aborts (the planner stops replanning for the rest
@@ -121,7 +121,7 @@ ros2 topic echo /mission/candidate_xml &
 ros2 topic echo /mission/rejection &
 
 ros2 topic pub --once /mission/xml std_msgs/msg/String \
-  "{data: '$(cat amiga_ros2_behavior_tree/examples/sample_leafs.xml)'}"
+  "{data: '$(cat amiga_behavior_tree/examples/sample_leafs.xml)'}"
 
 ros2 topic pub --once /bt/status_change std_msgs/msg/String \
   "{data: '{\"node\":\"Visit_Tree_60\",\"reason\":\"navigation failed\",\"timestamp_ms\":0}'}"

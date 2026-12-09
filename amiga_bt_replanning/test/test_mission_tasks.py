@@ -1,6 +1,6 @@
 """Mission XML -> coordination tasks, against the real example missions.
 
-Every test here runs on a file in ``amiga_ros2_behavior_tree/examples/``, not on
+Every test here runs on a file in ``amiga_behavior_tree/examples/``, not on
 a fixture written to pass. That is the point: the extraction rules are claims
 about what real plans look like, and a fixture is a place to accidentally encode
 the rule twice and prove nothing.
@@ -29,8 +29,8 @@ from amiga_bt_replanning.mission.vocabulary import (  # noqa: E402
 )
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EXAMPLES = os.path.join(REPO, "amiga_ros2_behavior_tree", "examples")
-SCHEMA = os.path.join(REPO, "amiga_ros2_behavior_tree", "schemas", "amiga_btcpp.xsd")
+EXAMPLES = os.path.join(REPO, "amiga_behavior_tree", "examples")
+SCHEMA = os.path.join(REPO, "amiga_behavior_tree", "schemas", "amiga_btcpp.xsd")
 
 #: Every example mission, by name. Parameterised over rather than picked from,
 #: so a rule that only works on the file I happened to look at gets caught.

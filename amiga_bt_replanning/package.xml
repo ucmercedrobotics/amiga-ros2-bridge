@@ -22,9 +22,9 @@
 
   <!-- Every model call goes through llm_server; runtime/llm.py is its client. -->
   <exec_depend>amiga_llm_bridge</exec_depend>
-  <!-- The arbiter and planner validate against amiga_ros2_behavior_tree's
+  <!-- The arbiter and planner validate against amiga_behavior_tree's
        installed schemas/amiga_btcpp.xsd, the same schema the BT executor uses. -->
-  <exec_depend>amiga_ros2_behavior_tree</exec_depend>
+  <exec_depend>amiga_behavior_tree</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>

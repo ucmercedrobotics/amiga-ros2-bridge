@@ -28,7 +28,7 @@ from amiga_bt_replanning.mission.vocabulary import ReasonCode  # noqa: E402
 REPO = os.path.dirname(PACKAGE_ROOT)
 
 
-EXAMPLES = os.path.join(REPO, "amiga_ros2_behavior_tree", "examples")
+EXAMPLES = os.path.join(REPO, "amiga_behavior_tree", "examples")
 
 
 def example(name: str) -> str:

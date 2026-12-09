@@ -24,8 +24,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from amiga_bt_replanning.mission import mission_tasks, ontology, orchard  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EXAMPLES = os.path.join(REPO, "amiga_ros2_behavior_tree", "examples")
-SCHEMA = os.path.join(REPO, "amiga_ros2_behavior_tree", "schemas", "amiga_btcpp.xsd")
+EXAMPLES = os.path.join(REPO, "amiga_behavior_tree", "examples")
+SCHEMA = os.path.join(REPO, "amiga_behavior_tree", "schemas", "amiga_btcpp.xsd")
 
 #: The three-robot demo set, and the aisle each objective is reached from --
 #: read off the plans themselves, which is the agreement being pinned.

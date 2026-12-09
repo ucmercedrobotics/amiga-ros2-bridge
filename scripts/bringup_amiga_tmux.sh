@@ -155,8 +155,8 @@ main() {
         read -r -p "Do you want to run CAN bus nodes? [y/N]: " ans
         case "$ans" in
             [Yy]* )
-                run "ros2 launch amiga_ros2_bridge amiga_streams.launch.py";
-                run "ros2 launch amiga_ros2_bridge twist_control.launch.py";
+                run "ros2 launch amiga_bridge amiga_streams.launch.py";
+                run "ros2 launch amiga_bridge twist_control.launch.py";
                 break ;;
             [Nn]* )
                 break;;
@@ -192,10 +192,10 @@ main() {
                 # run "rviz2";
 
                 # URDF
-                run "ros2 launch amiga_ros2_description urdf.launch.py ${USE_SENSOR_TOWER} ${GPS_LINK} ${VECTOR_NAV}";
+                run "ros2 launch amiga_description urdf.launch.py ${USE_SENSOR_TOWER} ${GPS_LINK} ${VECTOR_NAV}";
 
                 # Cameras
-                run "ros2 launch amiga_ros2_oakd amiga_cameras.launch.py ${CAM_CONFIG}";
+                run "ros2 launch amiga_oakd amiga_cameras.launch.py ${CAM_CONFIG}";
 
                 # Localization
                 run "ros2 launch amiga_localization bringup.launch.py ${VECTOR_NAV} ${GPS_TOPIC} use_gps:=True";
@@ -212,10 +212,10 @@ main() {
                 run "ros2 run amiga_navigation yolo_person_follower.py";
 
                 # Behavior Tree
-                # run "ros2 launch amiga_ros2_behavior_tree bt.launch.py x_offset:=59.5 y_offset:=-7.5";
-		# run "ros2 launch amiga_ros2_behavior_tree bt.launch.py x_offset:=2.0 y_offset:=-5.0";
-                # run "ros2 launch amiga_ros2_behavior_tree bt.launch.py expect_json:=false payload_length_included:=false";
-                run "ros2 launch amiga_ros2_behavior_tree bt.launch.py";
+                # run "ros2 launch amiga_behavior_tree bt.launch.py x_offset:=59.5 y_offset:=-7.5";
+		# run "ros2 launch amiga_behavior_tree bt.launch.py x_offset:=2.0 y_offset:=-5.0";
+                # run "ros2 launch amiga_behavior_tree bt.launch.py expect_json:=false payload_length_included:=false";
+                run "ros2 launch amiga_behavior_tree bt.launch.py";
                 break;;
             [Nn]* )
                 break ;;

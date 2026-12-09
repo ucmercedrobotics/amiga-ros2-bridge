@@ -40,7 +40,7 @@ from amiga_bt_replanning.runtime import llm, policy  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-EXAMPLES = os.path.join(REPO, "amiga_ros2_behavior_tree", "examples")
+EXAMPLES = os.path.join(REPO, "amiga_behavior_tree", "examples")
 
 
 def example(name: str) -> str:

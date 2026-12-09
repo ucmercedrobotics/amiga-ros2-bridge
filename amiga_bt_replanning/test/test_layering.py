@@ -159,8 +159,8 @@ def test_libraries_hold_no_ros(layer, dotted, path):
 PAPER_PACKAGES = {
     "amiga_shedding_agents",
     "amiga_shedding_interfaces",
-    "amiga_ros2_coordinator",
-    "amiga_ros2_comms",
+    "amiga_coordinator",
+    "amiga_comms",
 }
 
 

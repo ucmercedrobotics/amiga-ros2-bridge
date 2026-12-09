@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from amiga_bt_replanning.mission import orchard  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EXAMPLES = os.path.join(REPO, "amiga_ros2_behavior_tree", "examples")
+EXAMPLES = os.path.join(REPO, "amiga_behavior_tree", "examples")
 
 #: What the three planner-written plans say, read off their MoveToAisleHead ids.
 PLANNER_ANSWER = {20: 2, 64: 4, 22: 2, 66: 4, 24: 2, 68: 4}

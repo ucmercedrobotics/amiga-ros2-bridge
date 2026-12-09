@@ -30,8 +30,8 @@ from amiga_bt_replanning.mission.vocabulary import (  # noqa: E402
 )
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SCHEMA = os.path.join(REPO, "amiga_ros2_behavior_tree", "schemas", "amiga_btcpp.xsd")
-EXAMPLES = os.path.join(REPO, "amiga_ros2_behavior_tree", "examples")
+SCHEMA = os.path.join(REPO, "amiga_behavior_tree", "schemas", "amiga_btcpp.xsd")
+EXAMPLES = os.path.join(REPO, "amiga_behavior_tree", "examples")
 
 #: The real mission, not a fixture. A hand-written one-line plan makes every
 #: edit "100% of lines changed" and trips the arbiter's edit-size limit, which

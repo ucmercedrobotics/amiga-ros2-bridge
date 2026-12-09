@@ -14,21 +14,21 @@ amiga_llm/amiga_llm_interfaces
 
 # The behaviour tree. Its one dependency without a humble debian,
 # behaviortree_ros2, is built from source by build_underlay.sh.
-amiga_ros2_behavior_tree
+amiga_behavior_tree
 
 # Pure-Python nodes. Their unit tests fake the hardware (amiga_lora
 # talks to a virtual serial pair), so nothing here needs a device.
 amiga_lora
-amiga_ros2_bridge
+amiga_bridge
 amiga_bt_replanning
-amiga_ros2_teleop
-amiga_ros2_oakd
+amiga_teleop
+amiga_oakd
 amiga_vlm/amiga_vlm_bridge
 amiga_llm/amiga_llm_bridge
 
 # Excluded, and what it would cost to include:
 #
-#   amiga_ros2_description     pulls rviz2 and the whole Qt stack.
+#   amiga_description     pulls rviz2 and the whole Qt stack.
 #   amiga-ros2-nav/*           pulls navigation2 and nav2_bringup.
 #   the arm (arm.repos)        pulls moveit_ros_planning_interface; CI tests
 #                              the tree without it.

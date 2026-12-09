@@ -15,7 +15,7 @@ ROS2 mission planner that:
   will never do and nothing outside this node can tell.
 - Keeps a compact memory of prior attempts
 
-Edits are validated against the real BT.CPP XSD (amiga_ros2_behavior_tree's
+Edits are validated against the real BT.CPP XSD (amiga_behavior_tree's
 installed schemas/amiga_btcpp.xsd) before being submitted.
 
 Prompts live in prompts/mission_planner/.
@@ -157,7 +157,7 @@ class MissionPlannerNode(Node):
             "last_edit_summary": None,
         }
 
-        # BT.CPP XSD — loaded once at startup from amiga_ros2_behavior_tree's
+        # BT.CPP XSD — loaded once at startup from amiga_behavior_tree's
         # installed share directory (single source of truth with the BT executor)
         self.xsd_schema = xsd.load_schema(self.get_logger())
         self.xsd_text = xsd.read_text(self.get_logger())

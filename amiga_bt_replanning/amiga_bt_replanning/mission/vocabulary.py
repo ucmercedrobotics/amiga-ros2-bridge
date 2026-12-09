@@ -1,7 +1,7 @@
 """The vocabulary the behaviour tree and the mission planner share.
 
 What a robot can do (``Capability``: one entry per action in the
-``ActionGroup`` of ``amiga_ros2_behavior_tree/schemas/amiga_btcpp.xsd``), where
+``ActionGroup`` of ``amiga_behavior_tree/schemas/amiga_btcpp.xsd``), where
 an action happens (``Target``), why a task failed (``ReasonCode``), and the
 ranges of task ids and priorities. Pure data: no ROS, no I/O, no imports from
 the rest of this package, so any layer may import it.

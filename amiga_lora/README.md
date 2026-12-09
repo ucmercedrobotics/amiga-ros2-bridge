@@ -75,7 +75,7 @@ Two classes, `urgent` and `bulk`. ACK and GRANT are urgent because they are the
 two messages that hold task ownership together; everything else is repeated by
 the coordinator on its own schedule or is cheap to lose. Which message gets which
 class is decided in
-`amiga_ros2_comms/reliability/priority.py`, in
+`amiga_comms/reliability/priority.py`, in
 [amiga-task-shedding](https://github.com/ucmercedrobotics/amiga-task-shedding), and rides
 on the `LoRaFrame.priority` field, so the bridge orders its queue by sorting on
 an integer and still never reads a payload byte.
