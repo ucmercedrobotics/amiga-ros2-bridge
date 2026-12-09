@@ -1,12 +1,12 @@
 """The directory layout, enforced.
 
-Splitting this package into ``runtime`` / ``mission`` / ``replanning`` /
-``coordination`` only means something if the boundaries hold. They are the
+Splitting this package into ``runtime`` / ``mission`` / ``replanning`` only
+means something if the boundaries hold. They are the
 kind of thing that decays silently: one convenient import from an agent into
 another agent, and the next reader has no way to tell the structure is a lie.
 Nothing else in the suite would notice, so this file does.
 
-Three rules, and each is a claim made in ``amiga_ros2_agents/__init__.py``:
+Three rules, and each is a claim made in ``amiga_bt_replanning/__init__.py``:
 
 1. Imports run *down* the layer list, never back up. This is what keeps the
    libraries testable on their own -- the moment ``mission`` reaches into
@@ -26,16 +26,21 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-PACKAGE = "amiga_ros2_agents"
+PACKAGE = "amiga_bt_replanning"
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(os.path.dirname(HERE), PACKAGE)
 
 #: Ordered. A subpackage may import from those before it and no others.
-LAYERS = ["runtime", "mission", "replanning", "coordination"]
+LAYERS = ["runtime", "mission", "replanning"]
 
 #: rclpy is legitimate in ``runtime`` (it *is* the ROS wiring) and in the
 #: agents. Everywhere else it would mean a library grew a node.
 ROS_FREE = ["mission"]
+
+#: Pure data with no imports from this package: any layer may use it. It sits
+#: in ``mission`` because that is what it describes, but ``runtime``'s
+#: taxonomy needs ``ReasonCode`` from it too.
+SHARED_LEAVES = {f"{PACKAGE}.mission.vocabulary"}
 
 
 def _modules():
@@ -99,6 +104,11 @@ def test_imports_run_downward(layer, dotted, path):
         other = _layer_of(imported)
         if other is None or other in allowed:
             continue
+        if any(
+            imported == leaf or imported.startswith(leaf + ".")
+            for leaf in SHARED_LEAVES
+        ):
+            continue
         pytest.fail(
             f"{dotted} imports {imported}: '{layer}' may not depend on "
             f"'{other}', which sits below it in LAYERS"
@@ -117,6 +127,13 @@ def test_no_agent_imports_another_packages_agent(layer, dotted, path):
         if not _is_agent(imported) or _layer_of(imported) == layer:
             continue
         pytest.fail(f"{dotted} imports the agent {imported}; use a topic or a service")
+
+
+def test_shared_leaves_import_nothing_from_the_package():
+    """What makes a shared leaf safe to import from any layer."""
+    for leaf in SHARED_LEAVES:
+        path = os.path.join(ROOT, *leaf.split(".")[1:]) + ".py"
+        assert not list(_imports(path, leaf)), f"{leaf} imports from {PACKAGE}"
 
 
 @pytest.mark.parametrize(

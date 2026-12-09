@@ -37,14 +37,11 @@ setup(
     zip_safe=True,
     maintainer="appuser",
     maintainer_email="appuser@todo.todo",
-    description="LLM agents for the Amiga robot — mission planning, arbitration, world state",
+    description="Fleet task-shedding agents for the Amiga: triage, note interpretation and the mission bridge",
     license="Apache-2.0",
     tests_require=["pytest"],
     entry_points={
         "console_scripts": [
-            "mission_planner = amiga_ros2_agents.replanning.mission_planner_node:main",
-            "arbiter = amiga_ros2_agents.replanning.arbiter_node:main",
-            "world_state = amiga_ros2_agents.replanning.world_state_node:main",
             "triage = amiga_ros2_agents.coordination.triage_node:main",
             "note = amiga_ros2_agents.coordination.note_node:main",
             "mission_bridge = amiga_ros2_agents.coordination.mission_bridge_node:main",

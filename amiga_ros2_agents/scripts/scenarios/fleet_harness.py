@@ -95,8 +95,8 @@ import rclpy  # noqa: E402
 from rclpy.node import Node  # noqa: E402
 from std_msgs.msg import String  # noqa: E402
 
-from amiga_ros2_agents.runtime import taxonomy  # noqa: E402
-from amiga_ros2_agents.runtime.status import STATUS_QOS  # noqa: E402
+from amiga_bt_replanning.runtime.status import STATUS_QOS  # noqa: E402
+from amiga_ros2_agents.coordination import taxonomy  # noqa: E402
 
 import fleet_rig  # noqa: E402
 from registry import FLEET_SCENARIOS, git_sha  # noqa: E402

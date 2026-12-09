@@ -205,7 +205,7 @@ def main() -> None:
     Ctrl-C raises KeyboardInterrupt; `ros2 launch` sending SIGTERM shuts the
     context down underneath us and raises ExternalShutdownException, after
     which an unconditional shutdown() raises again. Same shape as
-    amiga_ros2_agents/runtime/spin.py, and now for the same reason: both agent
+    amiga_bt_replanning/runtime/spin.py, and now for the same reason: both agent
     launch files start this node.
     """
     rclpy.init()

@@ -47,7 +47,7 @@ from typing import List, Optional
 
 from lxml import etree
 
-from amiga_ros2_comms.codec import (
+from .vocabulary import (
     CAPABILITY_BY_ELEMENT,
     PRIORITY_MAX,
     TASK_ID_MAX,
@@ -818,7 +818,7 @@ def _priority_of(node) -> int:
 
 def capability_names(mask: int) -> "List[str]":
     """Element names for a mask, for logs and prompts."""
-    from amiga_ros2_comms.codec import XML_ELEMENT, capabilities_in
+    from .vocabulary import XML_ELEMENT, capabilities_in
 
     return [
         XML_ELEMENT.get(Capability(c), f"CAP_{int(c)}") for c in capabilities_in(mask)
@@ -960,7 +960,7 @@ def synthesize(task: MissionTask, xsd_path: str, orchard=None) -> Optional[Rebui
     builds is a candidate like any other -- it goes to the arbiter, and then to
     the robot's own planner to be elaborated.
     """
-    from amiga_ros2_comms.codec import XML_ELEMENT, capabilities_in
+    from .vocabulary import XML_ELEMENT, capabilities_in
 
     if task.target.kind != TargetKind.TREE:
         return None

@@ -23,6 +23,7 @@ amiga_lora
 amiga_ros2_comms
 amiga_ros2_coordinator
 amiga_ros2_bridge
+amiga_bt_replanning
 amiga_ros2_agents
 amiga_ros2_teleop
 amiga_ros2_oakd

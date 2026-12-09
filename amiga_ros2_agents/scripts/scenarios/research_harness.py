@@ -66,7 +66,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import rclpy
-from amiga_ros2_agents.runtime.status import STATUS_QOS
+from amiga_bt_replanning.runtime.status import STATUS_QOS
 from rclpy.node import Node
 from std_msgs.msg import String
 
@@ -78,8 +78,19 @@ from registry import SINGLE_SCENARIOS, git_sha
 
 PYBIN = sys.executable
 
-PLANNER_CMD = [PYBIN, "-m", "amiga_ros2_agents.replanning.mission_planner_node"]
-ARBITER_CMD = [PYBIN, "-m", "amiga_ros2_agents.replanning.arbiter_node"]
+# use_fault_route: the planner waits up to ROUTE_TIMEOUT_SEC for a triage
+# verdict on each fault, as it does on a robot running the full agent stack.
+# Nothing here runs triage, so every trial pays that timeout; it is kept so
+# these trials match the ones recorded before the parameter existed.
+PLANNER_CMD = [
+    PYBIN,
+    "-m",
+    "amiga_bt_replanning.replanning.mission_planner_node",
+    "--ros-args",
+    "-p",
+    "use_fault_route:=true",
+]
+ARBITER_CMD = [PYBIN, "-m", "amiga_bt_replanning.replanning.arbiter_node"]
 # The agents' model calls go through llm_server. Started per trial, for the
 # arms that call a model, with the arm's env so LOCAL_MODEL/LOCAL_API_BASE
 # select the model as before.
@@ -95,7 +106,7 @@ COMMON_ENV = {
 }
 
 # The independent variable. Each entry = env vars merged in to select that
-# arm. `AGENT_POLICY` is the lever `amiga_ros2_agents.runtime.policy` reads
+# arm. `AGENT_POLICY` is the lever `amiga_bt_replanning.runtime.policy` reads
 # once at import (see that module's docstring): "deterministic" routes every
 # one of the five reasoning seams through a closed-form rule over structured
 # state, and "llm" (the default if unset, but every row here sets it

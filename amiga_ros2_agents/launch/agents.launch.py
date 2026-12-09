@@ -23,6 +23,17 @@ PACKAGE = "amiga_ros2_agents"
 # time the first BT failure arrives.
 AGENTS = ["world_state", "arbiter", "mission_planner", "triage", "note"]
 
+#: The replanning loop comes from core; triage and note are this package's.
+REPLANNING = "amiga_bt_replanning"
+PACKAGE_OF = {
+    agent: (
+        REPLANNING
+        if agent in ("world_state", "arbiter", "mission_planner")
+        else PACKAGE
+    )
+    for agent in AGENTS
+}
+
 
 def generate_launch_description() -> LaunchDescription:
     return LaunchDescription(
@@ -53,7 +64,7 @@ def generate_launch_description() -> LaunchDescription:
             ),
             *(
                 Node(
-                    package=PACKAGE,
+                    package=PACKAGE_OF[agent],
                     executable=agent,
                     output="screen",
                     # Only triage declares this; a parameter a node never
@@ -64,7 +75,11 @@ def generate_launch_description() -> LaunchDescription:
                         {
                             "use_vlm": ParameterValue(
                                 LaunchConfiguration("launch_vlm"), value_type=bool
-                            )
+                            ),
+                            # Only the planner declares this: wait for triage's
+                            # verdict on a fault before replanning. Triage runs
+                            # here, so there is a verdict to wait for.
+                            "use_fault_route": True,
                         }
                     ],
                 )

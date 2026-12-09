@@ -19,8 +19,12 @@ from lxml import etree
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from amiga_ros2_agents.mission import mission_tasks, ontology, orchard  # noqa: E402
-from amiga_ros2_comms.codec import Capability, Target, cap_mask  # noqa: E402
+from amiga_bt_replanning.mission import mission_tasks, ontology, orchard  # noqa: E402
+from amiga_bt_replanning.mission.vocabulary import (
+    Capability,
+    Target,
+    cap_mask,
+)  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EXAMPLES = os.path.join(REPO, "amiga_ros2_behavior_tree", "examples")

@@ -51,9 +51,9 @@ from std_msgs.msg import String
 
 from amiga_ros2_comms.codec import TASK_NONE
 
-from ..mission import mission_tasks
-from ..runtime import spin
-from ..runtime.status import StatusPublisher
+from amiga_bt_replanning.mission import mission_tasks
+from amiga_bt_replanning.runtime import spin
+from amiga_bt_replanning.runtime.status import StatusPublisher
 
 #: Latched, so a coordinator that starts after this node immediately learns the
 #: mission state instead of bidding on the assumption of an empty plan. Same

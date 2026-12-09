@@ -49,7 +49,7 @@ from threading import Lock, Thread
 from typing import Dict, List, Optional, Tuple
 
 from amiga_interfaces.srv import VerifyReplan
-from amiga_ros2_comms.codec import Capability, Target, TargetKind, capabilities_in
+from ..mission.vocabulary import Capability, Target, TargetKind, capabilities_in
 from lxml import etree
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.node import Node

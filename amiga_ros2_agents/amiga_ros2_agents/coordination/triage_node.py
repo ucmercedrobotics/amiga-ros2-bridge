@@ -89,11 +89,12 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import String
 
-from ..mission import mission_tasks
-from ..mission.mission_tasks import MissionTask
-from ..runtime import llm, policy, prompts, spin, taxonomy
-from ..runtime.status import StatusPublisher
-from . import vlm_client
+from amiga_bt_replanning.mission import mission_tasks
+from amiga_bt_replanning.mission.mission_tasks import MissionTask
+from amiga_bt_replanning.runtime import llm, spin
+from amiga_bt_replanning.runtime.status import StatusPublisher
+
+from . import policy, prompts, taxonomy, vlm_client
 
 # ---------------------------------------------------------------------------
 # Context-window limits

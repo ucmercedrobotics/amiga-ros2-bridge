@@ -45,7 +45,7 @@ import copy
 from dataclasses import dataclass
 from typing import Dict, FrozenSet, Iterator, List, Optional, Tuple
 
-from amiga_ros2_comms.codec import CAPABILITY_BY_ELEMENT
+from .vocabulary import CAPABILITY_BY_ELEMENT
 
 # --------------------------------------------------------------------------
 # The vocabulary

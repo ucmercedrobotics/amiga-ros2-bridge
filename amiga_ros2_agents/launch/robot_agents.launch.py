@@ -44,6 +44,17 @@ PACKAGE = "amiga_ros2_agents"
 # and has no model, but it belongs to the same per-robot set.
 AGENTS = ["world_state", "arbiter", "mission_planner", "triage", "note"]
 
+#: The replanning loop comes from core; triage and note are this package's.
+REPLANNING = "amiga_bt_replanning"
+PACKAGE_OF = {
+    agent: (
+        REPLANNING
+        if agent in ("world_state", "arbiter", "mission_planner")
+        else PACKAGE
+    )
+    for agent in AGENTS
+}
+
 #: Every absolute name any node in this package publishes, subscribes, serves or
 #: calls, except /rosout (see the module docstring). Grouped by who owns it so a
 #: node added later has an obvious place to declare itself.
@@ -197,11 +208,15 @@ def generate_launch_description() -> LaunchDescription:
             ),
             *(
                 Node(
-                    package=PACKAGE,
+                    package=PACKAGE_OF[agent],
                     executable=agent,
                     parameters=[
                         {
                             "use_sim_time": use_sim_time,
+                            # Only the planner declares this: wait for triage's
+                            # verdict on a fault before replanning. Triage runs
+                            # in this stack, so there is a verdict to wait for.
+                            "use_fault_route": True,
                             # Only the arbiter declares this; a parameter a node
                             # never declares is ignored, so passing it to all of
                             # them keeps this a one-line table entry rather than

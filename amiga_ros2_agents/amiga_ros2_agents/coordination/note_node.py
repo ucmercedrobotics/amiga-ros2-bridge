@@ -51,9 +51,11 @@ from amiga_ros2_comms.codec import COST_MAX, Target, TargetKind
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.node import Node
 
-from ..mission import mission_tasks
-from ..runtime import llm, policy, prompts, spin
-from ..runtime.status import StatusPublisher
+from amiga_bt_replanning.mission import mission_tasks
+from amiga_bt_replanning.runtime import llm, spin
+from amiga_bt_replanning.runtime.status import StatusPublisher
+
+from . import policy, prompts
 
 #: The closed set, restated here as well as in the coordinator's schema.py for
 #: the same reason VALID_ACTIONS is: an answer outside it is only ever going to

@@ -20,10 +20,10 @@ from lxml import etree
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from amiga_interfaces.srv import VerifyReplan  # noqa: E402
-from amiga_ros2_agents.mission import orchard  # noqa: E402
-from amiga_ros2_agents.replanning.arbiter_node import ArbiterNode  # noqa: E402
-from amiga_ros2_agents.runtime import llm, policy  # noqa: E402
-from amiga_ros2_comms.codec import (  # noqa: E402
+from amiga_bt_replanning.mission import orchard  # noqa: E402
+from amiga_bt_replanning.replanning.arbiter_node import ArbiterNode  # noqa: E402
+from amiga_bt_replanning.runtime import llm, policy  # noqa: E402
+from amiga_bt_replanning.mission.vocabulary import (  # noqa: E402
     Capability,
     TargetKind,
     cap_mask,
@@ -199,7 +199,7 @@ def test_removing_the_last_task_leaves_nothing_to_publish(arbiter):
     handed it to a peer: the robot kept driving to it, failed on it again, and
     the fleet auctioned the same task a second time.
     """
-    from amiga_ros2_agents.mission import mission_tasks
+    from amiga_bt_replanning.mission import mission_tasks
 
     arbiter.active_mission_xml = TWO_TREES_ONLY
     arbiter.original_objectives = {"96", "102"}
@@ -269,7 +269,7 @@ def test_abandoning_a_tree_still_spends_it(arbiter):
     anything -- tree 60 is simply gone. That is the case the budget exists for,
     and it must still abort.
     """
-    from amiga_ros2_agents.mission import mission_tasks
+    from amiga_bt_replanning.mission import mission_tasks
 
     arbiter.max_droppable = 0
     arbiter.justified_drops = {"60"}  # gate 1 satisfied, so gate 2 is what answers
@@ -832,7 +832,7 @@ def test_a_hold_nobody_ends_fails_open(arbiter):
     can prove it arrives. Timing out publishes the plan into the pending slot
     it would have gone to anyway, so the failure mode is the behaviour this
     replaced rather than a robot waiting forever."""
-    from amiga_ros2_agents.replanning import arbiter_node as mod
+    from amiga_bt_replanning.replanning import arbiter_node as mod
 
     sent = _published(arbiter)
     arbiter._executor_busy = True
@@ -852,7 +852,7 @@ def test_a_stale_hold_pruned_to_nothing_is_discarded_not_published(arbiter):
     route while it waited, publishing it anyway hands bt_runner the same
     childless control node that crashed it on a real run -- discarding a
     stale, empty hold is strictly better than that."""
-    from amiga_ros2_agents.replanning import arbiter_node as mod
+    from amiga_bt_replanning.replanning import arbiter_node as mod
 
     arbiter.orchard = real_orchard()
     sent = _published(arbiter)
@@ -890,7 +890,7 @@ def test_completion_ledger_is_read_off_bt_status(arbiter):
 
 
 def _task_id_of(mission_xml: str, node_name: str) -> int:
-    from amiga_ros2_agents.mission import mission_tasks
+    from amiga_bt_replanning.mission import mission_tasks
 
     task = mission_tasks.task_for_node(mission_xml, node_name)
     assert task is not None, f"no task around {node_name}"

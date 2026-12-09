@@ -29,7 +29,7 @@ from collections import deque
 from threading import Condition, Lock, Thread
 from typing import Dict, List, Optional, Set
 
-from amiga_ros2_comms.codec import Target, TargetKind
+from ..mission.vocabulary import Target, TargetKind
 from lxml import etree
 from rcl_interfaces.msg import Log
 from rclpy.node import Node
@@ -54,10 +54,13 @@ WORLD_STATE_FRAMES = 3  # /world_state frames kept for prompt context
 # (arbiter_node.py's ORCHARD_TOPIC) -- both sides answer from the same map.
 ORCHARD_TOPIC = "/orchard/tree_info_json"
 
-# Triage's routing verdict, and the same name as triage_node.ROUTE_TOPIC --
-# written out rather than imported, because importing the coordination package
-# from here would pull the service definitions and the codec into every planner
-# process to learn one string. A test pins the two spellings together.
+# Triage's routing verdict, and the same name as triage_node.ROUTE_TOPIC in the
+# task-shedding agents -- written out rather than imported, because core does not
+# depend on that package. A test there pins the two spellings together.
+#
+# The gate on it is off unless the `use_fault_route` parameter is set: a robot
+# without a triage agent has nobody to rule on a fault, and waiting would cost
+# ROUTE_TIMEOUT_SEC on every one. Launch files that start triage turn it on.
 ROUTE_TOPIC = "/mission/fault_route"
 
 # How long a fault waits for a verdict before the session opens anyway.
@@ -172,6 +175,11 @@ class MissionPlannerNode(Node):
             # samples from the aisle head.
             ontology_rules=ontology.RULES,
         )
+
+        # Wait for triage's verdict on each fault before replanning (see
+        # ROUTE_TOPIC). Off by default: only a robot running triage gets one.
+        self.declare_parameter("use_fault_route", False)
+        self._use_fault_route = bool(self.get_parameter("use_fault_route").value)
 
         # Subscriptions
         self.create_subscription(String, "/mission/xml", self._on_mission, 10)
@@ -387,7 +395,10 @@ class MissionPlannerNode(Node):
         """
         name = str(event.get("node") or "")
         whole_tree = name in ("", "<tree>") or event.get("source") == "tree"
-        route = {"route": "repair"} if whole_tree else self._await_route(name)
+        if whole_tree or not self._use_fault_route:
+            route = {"route": "repair"}
+        else:
+            route = self._await_route(name)
         if str(route.get("route")) == "escalate":
             self.get_logger().info(
                 f"Fault on {name!r} routed to the fleet — no local replan. "

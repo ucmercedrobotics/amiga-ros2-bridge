@@ -2,8 +2,8 @@
 backend.py
 
 The one place that talks to a model: a LiteLLM completion, run by llm_server.
-Moved unchanged from amiga_ros2_agents/runtime/llm.py, which is now a client of
-llm_server.
+Moved unchanged from runtime/llm.py (now in amiga_bt_replanning), which is now
+a client of llm_server.
 
 LiteLLM is used so the same call works against a local vLLM/ollama endpoint or
 a cloud provider just by changing settings.

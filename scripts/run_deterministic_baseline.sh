@@ -7,7 +7,8 @@
 #                   the mission grammar); never opens the fault text
 #   taxonomy        no model either, but classifies the fault text through
 #                   a frozen fault taxonomy + decision table
-#                   (amiga_ros2_agents/runtime/taxonomy.py)
+#                   (amiga_bt_replanning/runtime/taxonomy.py and
+#                   amiga_ros2_agents/coordination/taxonomy.py)
 #
 #   single-robot (research_harness.py) -- 3 scenarios
 #     missing_tree     accept        continue the row around the gap
