@@ -73,9 +73,15 @@ shell:
 	CONTAINER_PS=$(shell docker ps -q --filter ancestor=${IMAGE}:${IMAGE_TAG} --filter status=running | head -n1) && \
 	docker exec -it $${CONTAINER_PS} bash
 
+# The package.xml of every package the image's rosdep should cover: the core,
+# and the sim and paper repos when deps-sim / deps-paper have imported them.
+# The arm's dependencies are already in the base image. Rebuilt from scratch
+# so a package that has moved or gone leaves nothing behind.
 manifest:
+	rm -rf manifests
 	mkdir -p manifests
-	rsync -av --include '*/' --include 'package.xml' --exclude '*' amiga* manifests/
+	rsync -a --include '*/' --include 'package.xml' --exclude '*' \
+		amiga* $(wildcard external/amiga-*) manifests/
 
 build-image: manifest
 	docker build --platform ${PLATFORM} . -t ${IMAGE}:${IMAGE_TAG} --target base --build-arg BASE_IMAGE=${BASE_IMAGE}
