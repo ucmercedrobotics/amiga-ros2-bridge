@@ -56,7 +56,7 @@ EXAMPLES_DIR="amiga_ros2_behavior_tree/examples"
 MISSION_BIN="${EXAMPLES_DIR}/sample_aisle2.bin"
 MISSION_AISLE=2
 
-FEED_SCRIPT="amiga_shedding_agents/scripts/scenarios/demo_opportunistic_tree_feed.py"
+FEED_SCRIPT="experiments/scenarios/demo_opportunistic_tree_feed.py"
 
 # Must match sim_bringup.launch.py's robot_name_prefix; irrelevant here since
 # ROBOT_COUNT=1 means robot 1 is unnamespaced (see that file's module
@@ -170,7 +170,7 @@ tmux send-keys -t "$SESSION:bt1" \
 # which does not require a robot prefix to match a line.
 tmux new-window -t "$SESSION" -n agents
 tmux send-keys -t "$SESSION:agents" \
-    "python3 ${PROJECT_PATH}/scripts/watch_agents.py 2>&1 | tee ${LOG_DIR}/agents.log" C-m
+    "python3 ${PROJECT_PATH}/experiments/watch_agents.py 2>&1 | tee ${LOG_DIR}/agents.log" C-m
 
 # --full-length: `ros2 topic echo` truncates long strings to ~100 chars by
 # default, which turns every plan into the same unusable stub.

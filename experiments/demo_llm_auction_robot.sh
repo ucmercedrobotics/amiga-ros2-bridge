@@ -185,7 +185,7 @@ tmux send-keys -t "$SESSION:bt" \
 
 tmux new-window -t "$SESSION" -n agents
 tmux send-keys -t "$SESSION:agents" \
-    "python3 ${PROJECT_PATH}/scripts/watch_agents.py 2>&1 | tee ${LOG_DIR}/agents.log" C-m
+    "python3 ${PROJECT_PATH}/experiments/watch_agents.py 2>&1 | tee ${LOG_DIR}/agents.log" C-m
 
 # Same two lessons as demo_llm_auction.sh's per-robot panes: --full-length so
 # ros2 topic echo doesn't truncate the XML, and the wait loop so a pane

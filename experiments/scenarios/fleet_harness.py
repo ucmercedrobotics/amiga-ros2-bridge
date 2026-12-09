@@ -66,7 +66,7 @@ is kept as an accepted synonym.
 Run INSIDE the container with ROS2 sourced (llm arms additionally need vLLM
 serving or an OpenAI-compatible endpoint reachable; `deterministic` and
 `taxonomy` need neither):
-  python3 scripts/scenarios/fleet_harness.py --arms deterministic,taxonomy --scenarios all --trials 20
+  python3 experiments/scenarios/fleet_harness.py --arms deterministic,taxonomy --scenarios all --trials 20
 """
 
 import argparse
@@ -80,7 +80,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 _HERE = Path(__file__).resolve()
-_REPO_ROOT = _HERE.parents[3]
+_REPO_ROOT = _HERE.parents[2]
 
 # registry.py and research_harness.py (for ARMS) live next to this file.
 sys.path.insert(0, str(_HERE.parent))

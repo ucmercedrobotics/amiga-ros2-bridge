@@ -3,7 +3,6 @@ final-pistachio-yolov8x-seg.pt
 sandbox.ipynb
 pistachio-*
 
-experiments/
 rosbag2_*
 
 *.bin

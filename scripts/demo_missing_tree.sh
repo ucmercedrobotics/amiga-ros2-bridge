@@ -184,7 +184,7 @@ tmux send-keys -t "$SESSION:bt1" \
 # watch_agents.py, which does not require a robot prefix to match a line.
 tmux new-window -t "$SESSION" -n agents
 tmux send-keys -t "$SESSION:agents" \
-    "python3 ${PROJECT_PATH}/scripts/watch_agents.py 2>&1 | tee ${LOG_DIR}/agents.log" C-m
+    "python3 ${PROJECT_PATH}/experiments/watch_agents.py 2>&1 | tee ${LOG_DIR}/agents.log" C-m
 
 # --full-length: `ros2 topic echo` truncates long strings to ~100 chars by
 # default, which turns every plan into the same unusable stub.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 
-  python3 scripts/scenarios/analyze.py runs/<run_id>/results.jsonl
+  python3 experiments/scenarios/analyze.py runs/<run_id>/results.jsonl
 
 Reads `results.jsonl` from either harness (`research_harness.py`, single-
 robot, or `fleet_harness.py`, fleet) and reports, per `(harness, arm,

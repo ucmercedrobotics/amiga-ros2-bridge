@@ -26,7 +26,7 @@ Three parts, all pure, all here:
    (the closed action union in ``amiga_ros2_coordinator.vocabulary.schema``
    and the edit ladder in ``policy.replan``) and from the structured
    ``ReasonCode`` the wire already carries -- not from any scenario in
-   ``scripts/scenarios/registry.py``. Each class is one answer to "whose
+   ``experiments/scenarios/registry.py``. Each class is one answer to "whose
    problem is this, and will it still be a problem in ten minutes":
 
    =======================  =====================================================

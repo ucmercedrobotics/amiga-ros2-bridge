@@ -38,27 +38,28 @@
 # Sequential on purpose: each harness launches and kills its own ROS2
 # processes (planner+arbiter, or triage_node) by fixed node name, so two
 # harnesses running at once would fight over them. Everything is teed to a
-# log file as it runs, so `nohup scripts/run_deterministic_baseline.sh &`
+# log file as it runs, so `nohup experiments/run_deterministic_baseline.sh &`
 # (or just leaving this in its own terminal) gives you a complete record to
 # come back to even if the session is gone.
 #
 # Usage (run INSIDE the container, ROS2 sourced):
-#   scripts/run_deterministic_baseline.sh          # 5 trials/scenario
-#   scripts/run_deterministic_baseline.sh 20       # 20 trials/scenario
-#   TRIALS=20 scripts/run_deterministic_baseline.sh
-#   SKIP_TESTS=1 scripts/run_deterministic_baseline.sh   # skip pre-flight
+#   experiments/run_deterministic_baseline.sh          # 5 trials/scenario
+#   experiments/run_deterministic_baseline.sh 20       # 20 trials/scenario
+#   TRIALS=20 experiments/run_deterministic_baseline.sh
+#   SKIP_TESTS=1 experiments/run_deterministic_baseline.sh   # skip pre-flight
 
 set -uo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
 PROJECT_PATH="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 AGENTS_DIR="$PROJECT_PATH/amiga_shedding_agents"
+EXPERIMENTS_DIR="$SCRIPT_DIR"
 
 TRIALS="${1:-${TRIALS:-5}}"
 ARMS="deterministic,taxonomy"
 SKIP_TESTS="${SKIP_TESTS:-0}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-LOG_DIR="$AGENTS_DIR/runs/baseline_${STAMP}"
+LOG_DIR="$EXPERIMENTS_DIR/runs/baseline_${STAMP}"
 mkdir -p "$LOG_DIR"
 
 PREFLIGHT_LOG="$LOG_DIR/preflight.log"
@@ -66,7 +67,7 @@ SINGLE_LOG="$LOG_DIR/single.log"
 FLEET_LOG="$LOG_DIR/fleet.log"
 SUMMARY_LOG="$LOG_DIR/summary.log"
 
-cd "$AGENTS_DIR" || exit 1
+cd "$EXPERIMENTS_DIR" || exit 1
 START_TS=$SECONDS
 
 # ----------------------------------------------------------------------
@@ -80,7 +81,7 @@ START_TS=$SECONDS
     #    caught here instead of showing up as an unscoreable results file.
     python3 - <<'PYEOF'
 import sys
-sys.path.insert(0, "scripts/scenarios")
+sys.path.insert(0, "scenarios")
 import registry
 
 EXPECTED_SINGLE = {"missing_tree", "stuck_robot", "sick_tree"}
@@ -111,10 +112,10 @@ PYEOF
         # dies on `_pytest.scope` before collecting anything. None of these
         # tests need a plugin.
         PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p no:cacheprovider \
-            scripts/scenarios/test_registry.py \
-            scripts/scenarios/test_analyze.py \
-            test/test_policy.py \
-            test/test_taxonomy.py
+            scenarios/test_registry.py \
+            scenarios/test_analyze.py \
+            "$AGENTS_DIR/test/test_policy.py" \
+            "$AGENTS_DIR/test/test_taxonomy.py"
         TEST_STATUS=$?
         [ "$TEST_STATUS" -ne 0 ] && echo "  WARNING: tests exited $TEST_STATUS (see above)"
     else
@@ -136,14 +137,14 @@ echo "=== arms: $ARMS, $TRIALS trials/scenario, 8 scenarios (3 single + 5 fleet)
 echo
 
 echo "=== single-robot: research_harness.py --arms $ARMS --scenarios all --trials $TRIALS ==="
-python3 scripts/scenarios/research_harness.py \
+python3 scenarios/research_harness.py \
     --arms "$ARMS" --scenarios all --trials "$TRIALS" \
     2>&1 | tee "$SINGLE_LOG"
 SINGLE_STATUS=${PIPESTATUS[0]}
 
 echo
 echo "=== fleet: fleet_harness.py --arms $ARMS --scenarios all --trials $TRIALS ==="
-python3 scripts/scenarios/fleet_harness.py \
+python3 scenarios/fleet_harness.py \
     --arms "$ARMS" --scenarios all --trials "$TRIALS" \
     2>&1 | tee "$FLEET_LOG"
 FLEET_STATUS=${PIPESTATUS[0]}
@@ -161,7 +162,7 @@ FLEET_RESULTS="$(grep -m1 -- '-> ' "$FLEET_LOG" | sed -E 's/.*-> //')"
 
     if [ -n "$SINGLE_RESULTS" ] && [ -f "$SINGLE_RESULTS" ]; then
         echo "--- single-robot accuracy table (3 scenarios) ---"
-        python3 scripts/scenarios/analyze.py "$SINGLE_RESULTS"
+        python3 scenarios/analyze.py "$SINGLE_RESULTS"
         echo
     else
         echo "single-robot: no results.jsonl found -- see $SINGLE_LOG"
@@ -170,7 +171,7 @@ FLEET_RESULTS="$(grep -m1 -- '-> ' "$FLEET_LOG" | sed -E 's/.*-> //')"
 
     if [ -n "$FLEET_RESULTS" ] && [ -f "$FLEET_RESULTS" ]; then
         echo "--- fleet accuracy table (5 scenarios) ---"
-        python3 scripts/scenarios/analyze.py "$FLEET_RESULTS"
+        python3 scenarios/analyze.py "$FLEET_RESULTS"
     else
         echo "fleet: no results.jsonl found -- see $FLEET_LOG"
     fi

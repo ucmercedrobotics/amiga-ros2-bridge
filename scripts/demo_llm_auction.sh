@@ -319,7 +319,7 @@ done
 # transferred, absorbed).
 tmux new-window -t "$SESSION" -n agents
 tmux send-keys -t "$SESSION:agents" \
-    "python3 ${PROJECT_PATH}/scripts/watch_agents.py 2>&1 | tee ${LOG_DIR}/agents.log" C-m
+    "python3 ${PROJECT_PATH}/experiments/watch_agents.py 2>&1 | tee ${LOG_DIR}/agents.log" C-m
 
 # Three tiled windows, one pane per robot each:
 #   watch        every LLM repair attempt (the loser's local loop, then the

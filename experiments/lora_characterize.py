@@ -17,10 +17,10 @@ On Mac:
 Two machines, two radios, one script, role picked at the command line::
 
     # fixed end -- e.g. staying at the aisle head
-    python3 scripts/lora_characterize.py responder --serial-port /dev/ttyACM0 --node-id 2
+    python3 experiments/lora_characterize.py responder --serial-port /dev/ttyACM0 --node-id 2
 
     # end that walks away
-    python3 scripts/lora_characterize.py initiator --serial-port /tmp/lora --node-id 1 --peer-id 2 --csv /tmp/lora_walk.csv
+    python3 experiments/lora_characterize.py initiator --serial-port /tmp/lora --node-id 1 --peer-id 2 --csv /tmp/lora_walk.csv
 
 Why GRANT/ACK and not HEARTBEAT: HEARTBEAT is broadcast and never
 acknowledged (see amiga_ros2_comms/codec/messages.py and
@@ -53,7 +53,7 @@ distance afterwards, once you know it:
 
 Then, offline and without ROS:
 
-    python3 scripts/lora_characterize.py plot --csv /tmp/lora_walk.csv \\
+    python3 experiments/lora_characterize.py plot --csv /tmp/lora_walk.csv \\
         --x distance_m   # or --x checkpoint if that is what you recorded
 """
 

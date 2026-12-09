@@ -19,7 +19,7 @@ A results record carries a git SHA, a timestamp and a per-trial decision;
 this carries a computation. When the container is available, the real
 record comes from:
 
-    python3 scripts/scenarios/fleet_harness.py \
+    python3 experiments/scenarios/fleet_harness.py \
         --arms deterministic,taxonomy --scenarios all --trials 5
 
 and this file's numbers are what that run is expected to reproduce.
@@ -49,7 +49,7 @@ import os
 import sys
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_REPO_ROOT = os.path.abspath(os.path.join(_HERE, "..", "..", ".."))
+_REPO_ROOT = os.path.abspath(os.path.join(_HERE, "..", ".."))
 
 sys.path.insert(0, _HERE)
 for _pkg in (

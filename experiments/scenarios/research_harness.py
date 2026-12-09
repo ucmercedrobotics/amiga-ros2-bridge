@@ -42,7 +42,7 @@ drift toward a result once results exist. See registry.py's module docstring.
 
 Run INSIDE the container with ROS2 sourced (and vLLM already serving, for the
 llm arms -- `deterministic` needs no model endpoint reachable at all):
-  python3 scripts/scenarios/research_harness.py --arms llm-local --scenarios all --trials 5
+  python3 experiments/scenarios/research_harness.py --arms llm-local --scenarios all --trials 5
 
 The pre-ablation invocation still works exactly as it always did -- `--arms`
 defaults to `llm-local` (what used to be called `local`), so this bare form

@@ -632,7 +632,7 @@ class ReliabilitySession:
             return
         # Additive, not part of the Outcome contract: a caller that only reads
         # .result() never notices this. It exists for callers -- currently
-        # only scripts/lora_characterize.py -- that want to know how many
+        # only experiments/lora_characterize.py -- that want to know how many
         # retransmits a specific send cost, not just whether it landed.
         pending.future.attempts = pending.attempts
         try:

@@ -11,9 +11,9 @@ stream with everything else dropped, plus one line Nav2 logs: which tree or
 aisle a robot is actually driving to, which is what makes two robots
 converging on the same target visible at all.
 
-    python3 scripts/watch_agents.py                 # the decision story
-    python3 scripts/watch_agents.py --all           # every agent line
-    python3 scripts/watch_agents.py --pattern 'camera|routed'
+    python3 experiments/watch_agents.py                 # the decision story
+    python3 experiments/watch_agents.py --all           # every agent line
+    python3 experiments/watch_agents.py --pattern 'camera|routed'
 
 Nothing here is demo-specific; it is useful whenever a fleet run is too noisy
 to read.
